@@ -1,0 +1,141 @@
+
+=== 1. 所有表 ===
+Tables_in_news_summary
+history
+t_admin
+t_announcement
+t_banned_word
+t_keyword
+t_news
+t_stopword
+t_summary_record
+t_user
+
+
+=== 2. t_user结构 ===
+Field	Type	Null	Key	Default	Extra
+id	bigint(20)	NO	PRI	NULL	auto_increment
+username	varchar(50)	NO	UNI	NULL	
+password	varchar(200)	NO		NULL	
+gender	tinyint(4)	YES		0	
+phone	varchar(20)	YES		NULL	
+register_time	datetime	YES		CURRENT_TIMESTAMP	
+status	tinyint(4)	YES		1	
+deleted	tinyint(4)	YES		0	
+create_time	datetime	YES		CURRENT_TIMESTAMP	
+update_time	datetime	YES		CURRENT_TIMESTAMP	on update CURRENT_TIMESTAMP
+
+
+=== 3. t_admin结构 ===
+Field	Type	Null	Key	Default	Extra
+id	bigint(20)	NO	PRI	NULL	auto_increment
+username	varchar(50)	NO	UNI	NULL	
+password	varchar(200)	NO		NULL	
+real_name	varchar(50)	YES		NULL	
+role_desc	varchar(100)	YES		NULL	
+deleted	tinyint(4)	YES		0	
+create_time	datetime	YES		CURRENT_TIMESTAMP	
+update_time	datetime	YES		CURRENT_TIMESTAMP	on update CURRENT_TIMESTAMP
+
+
+=== 4. t_summary_record结构 ===
+Field	Type	Null	Key	Default	Extra
+id	bigint(20)	NO	PRI	NULL	auto_increment
+news_id	bigint(20)	YES	MUL	NULL	
+news_title	varchar(300)	YES		NULL	
+original_content	longtext	YES		NULL	
+summary_text	text	NO		NULL	
+keywords	varchar(500)	YES		NULL	
+original_word_count	int(11)	YES		0	
+summary_word_count	int(11)	YES		0	
+compress_ratio	decimal(5,2)	YES		0.00	
+sentence_count	int(11)	YES		3	
+process_time_ms	int(11)	YES		0	
+similarity_data	longtext	YES		NULL	
+user_id	bigint(20)	YES	MUL	NULL	
+rating	int(11)	YES		NULL	
+comment	varchar(500)	YES		NULL	
+deleted	tinyint(4)	YES		0	
+create_time	datetime	YES	MUL	CURRENT_TIMESTAMP	
+update_time	datetime	YES		CURRENT_TIMESTAMP	on update CURRENT_TIMESTAMP
+
+
+=== 5. t_news结构 ===
+Field	Type	Null	Key	Default	Extra
+id	bigint(20)	NO	PRI	NULL	auto_increment
+title	varchar(300)	NO		NULL	
+content	longtext	NO		NULL	
+source	varchar(100)	YES		NULL	
+user_id	bigint(20)	YES	MUL	NULL	
+deleted	tinyint(4)	YES		0	
+create_time	datetime	YES	MUL	CURRENT_TIMESTAMP	
+update_time	datetime	YES		CURRENT_TIMESTAMP	on update CURRENT_TIMESTAMP
+
+
+=== 6. t_stopword结构 ===
+Field	Type	Null	Key	Default	Extra
+id	bigint(20)	NO	PRI	NULL	auto_increment
+word	varchar(50)	NO	UNI	NULL	
+deleted	tinyint(4)	YES		0	
+create_time	datetime	YES		CURRENT_TIMESTAMP	
+
+
+=== 7. t_keyword结构 ===
+Field	Type	Null	Key	Default	Extra
+id	bigint(20)	NO	PRI	NULL	auto_increment
+record_id	bigint(20)	NO	MUL	NULL	
+word	varchar(100)	NO		NULL	
+weight	decimal(10,6)	YES		0.000000	
+deleted	tinyint(4)	YES		0	
+create_time	datetime	YES		CURRENT_TIMESTAMP	
+
+
+=== 8. t_announcement结构 ===
+Field	Type	Null	Key	Default	Extra
+id	bigint(20)	NO	PRI	NULL	auto_increment
+title	varchar(200)	NO		NULL	
+content	text	NO		NULL	
+admin_id	bigint(20)	YES		NULL	
+status	tinyint(4)	YES	MUL	1	
+deleted	tinyint(4)	YES		0	
+create_time	datetime	YES	MUL	CURRENT_TIMESTAMP	
+update_time	datetime	YES		CURRENT_TIMESTAMP	on update CURRENT_TIMESTAMP
+
+
+=== 9. t_banned_word结构 ===
+Field	Type	Null	Key	Default	Extra
+id	int(11)	NO	PRI	NULL	auto_increment
+word	varchar(100)	NO	UNI	NULL	
+create_time	datetime	YES		CURRENT_TIMESTAMP	
+
+
+=== 10. history结构 ===
+Field	Type	Null	Key	Default	Extra
+id	int(11)	NO	PRI	NULL	auto_increment
+user_id	bigint(20)	YES	MUL	NULL	
+original_text	longtext	YES		NULL	
+summary_text	text	YES		NULL	
+compression_ratio	decimal(5,2)	YES		0.00	
+category	varchar(50)	YES		NULL	
+score	int(11)	YES		NULL	
+create_time	datetime	YES		CURRENT_TIMESTAMP	
+
+
+=== 11. 用户数据 ===
+ERROR 1054 (42S22) at line 1: Unknown column 'role' in 'field list'
+
+
+=== 12. 管理员数据 ===
+id	username
+1	admin
+
+
+=== 13. 停用词数量 ===
+cnt
+0
+
+
+=== 14. 公告数据 ===
+id	title	status
+1	Welcome	1
+

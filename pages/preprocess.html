@@ -1,0 +1,296 @@
+<!-- 页面名称: 文本预处理展示页面 | 用途: 展示文本预处理过程和分词结果 | 路由: /preprocess -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文本预处理展示 | 新闻摘要系统</title>
+  <!-- CDN引入 -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f5f7fa;
+      min-height: 100vh;
+    }
+    
+    .page-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .breadcrumb-section {
+      margin-bottom: 20px;
+    }
+    
+    .main-content {
+      display: flex;
+      gap: 20px;
+    }
+    
+    .left-column {
+      width: 40%;
+    }
+    
+    .right-column {
+      width: 60%;
+    }
+    
+    .original-text-card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+    }
+    
+    .card-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #303133;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #ebeef5;
+    }
+    
+    .text-content {
+      line-height: 2;
+      font-size: 15px;
+      color: #606266;
+    }
+    
+    .sentence {
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: block;
+    }
+    
+    .sentence-1 {
+      background-color: #ecf5ff;
+    }
+    
+    .sentence-2 {
+      background-color: #f0f9eb;
+    }
+    
+    .sentence-3 {
+      background-color: #fdf6ec;
+    }
+    
+    .steps-section {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    
+    .steps-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+      margin-bottom: 20px;
+    }
+    
+    .table-section {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+    }
+    
+    .table-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+      margin-bottom: 16px;
+    }
+    
+    .word-tag {
+      margin: 2px;
+    }
+    
+    .action-section {
+      margin-top: 20px;
+      text-align: center;
+      padding: 20px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    :deep(.el-step__head.is-success) {
+      color: #67c23a;
+      border-color: #67c23a;
+    }
+    
+    :deep(.el-step__title.is-success) {
+      color: #67c23a;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="page-container">
+      <!-- 面包屑导航 -->
+      <div class="breadcrumb-section">
+        <el-breadcrumb separator=">">
+          <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+          <el-breadcrumb-item>预处理结果</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+      
+      <!-- 主内容区 -->
+      <div class="main-content">
+        <!-- 左栏：原文展示 -->
+        <div class="left-column">
+          <div class="original-text-card">
+            <div class="card-title">原文内容</div>
+            <div class="text-content">
+              <span class="sentence sentence-1">2026年2月28日，中东大地战火撕裂，美以联手发动精心策划的大规模空袭，目标直指伊朗核心领导层。</span>
+              <span class="sentence sentence-2">代号不明的行动动用近80架F-22A、F-35A/I隐身战机，搭配超2000枚战斧巡航导弹。</span>
+              <span class="sentence sentence-3">最初，以色列媒体和官员率先宣称哈梅内伊在空袭中身亡，遗体已找到，特朗普总统在社交媒体上炫耀战果。</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 右栏：处理结果 -->
+        <div class="right-column">
+          <!-- 步骤进度条 -->
+          <div class="steps-section">
+            <div class="steps-title">预处理流程</div>
+            <el-steps :active="4" finish-status="success">
+              <el-step title="文本清洗" icon="el-icon-check"></el-step>
+              <el-step title="句子切分" icon="el-icon-check"></el-step>
+              <el-step title="中文分词" icon="el-icon-check"></el-step>
+              <el-step title="停用词过滤" icon="el-icon-check"></el-step>
+            </el-steps>
+          </div>
+          
+          <!-- 分词结果表格 -->
+          <div class="table-section">
+            <div class="table-title">分词结果展示</div>
+            <el-table :data="segmentationData" border style="width: 100%">
+              <el-table-column prop="sentenceId" label="句子ID" width="80" align="center"></el-table-column>
+              <el-table-column label="分词结果">
+                <template #default="scope">
+                  <el-tag 
+                    v-for="(word, index) in scope.row.words" 
+                    :key="index"
+                    :type="word.isStopWord ? 'info' : 'primary'"
+                    size="small"
+                    class="word-tag"
+                  >
+                    {{ word.text }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+          
+          <!-- 操作按钮 -->
+          <div class="action-section">
+            <el-button type="primary" size="large" @click="goToNextStep">
+              查看下一步（相似度计算）
+            </el-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    const { createApp, ref } = Vue;
+    const { ElMessage } = ElementPlus;
+    
+    createApp({
+      setup() {
+        // 分词结果数据
+        const segmentationData = ref([
+          {
+            sentenceId: 1,
+            words: [
+              { text: '2026年', isStopWord: false },
+              { text: '2月28日', isStopWord: false },
+              { text: '中东', isStopWord: false },
+              { text: '大地', isStopWord: true },
+              { text: '战火', isStopWord: false },
+              { text: '撕裂', isStopWord: false },
+              { text: '美以', isStopWord: false },
+              { text: '联手', isStopWord: false },
+              { text: '发动', isStopWord: true },
+              { text: '精心策划', isStopWord: false },
+              { text: '大规模', isStopWord: false },
+              { text: '空袭', isStopWord: false },
+              { text: '目标', isStopWord: false },
+              { text: '直指', isStopWord: false },
+              { text: '伊朗', isStopWord: false },
+              { text: '核心', isStopWord: false },
+              { text: '领导层', isStopWord: false }
+            ]
+          },
+          {
+            sentenceId: 2,
+            words: [
+              { text: '代号', isStopWord: false },
+              { text: '不明', isStopWord: false },
+              { text: '行动', isStopWord: false },
+              { text: '动用', isStopWord: true },
+              { text: '近80架', isStopWord: false },
+              { text: 'F-22A', isStopWord: false },
+              { text: 'F-35A/I', isStopWord: false },
+              { text: '隐身', isStopWord: false },
+              { text: '战机', isStopWord: false },
+              { text: '搭配', isStopWord: true },
+              { text: '超2000枚', isStopWord: false },
+              { text: '战斧', isStopWord: false },
+              { text: '巡航导弹', isStopWord: false }
+            ]
+          },
+          {
+            sentenceId: 3,
+            words: [
+              { text: '最初', isStopWord: true },
+              { text: '以色列', isStopWord: false },
+              { text: '媒体', isStopWord: false },
+              { text: '官员', isStopWord: false },
+              { text: '率先', isStopWord: true },
+              { text: '宣称', isStopWord: false },
+              { text: '哈梅内伊', isStopWord: false },
+              { text: '空袭', isStopWord: false },
+              { text: '身亡', isStopWord: false },
+              { text: '遗体', isStopWord: false },
+              { text: '找到', isStopWord: true },
+              { text: '特朗普', isStopWord: false },
+              { text: '总统', isStopWord: false },
+              { text: '社交', isStopWord: false },
+              { text: '媒体', isStopWord: false },
+              { text: '炫耀', isStopWord: false },
+              { text: '战果', isStopWord: false }
+            ]
+          }
+        ]);
+        
+        // 跳转到下一步
+        const goToNextStep = () => {
+          ElMessage.info('跳转到相似度计算页面');
+        };
+        
+        return {
+          segmentationData,
+          goToNextStep
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

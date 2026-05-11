@@ -1,0 +1,365 @@
+<!-- 页面名称: 用户注册页面 | 用途: 新用户注册 | 路由: /register -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户注册 | 新闻摘要系统</title>
+  <!-- CDN引入 -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+    
+    .register-container {
+      min-height: 100vh;
+      background-color: #F5F7FA;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    
+    .register-card {
+      width: 500px;
+      background-color: #FFFFFF;
+      border-radius: 4px;
+      box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+      padding: 40px;
+    }
+    
+    .register-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .logo-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    
+    .logo {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, #409EFF 0%, #66B1FF 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(64, 158, 255, 0.3);
+    }
+    
+    .logo i {
+      font-size: 32px;
+      color: #FFFFFF;
+    }
+    
+    .register-title {
+      font-size: 18px;
+      font-weight: 500;
+      color: #303133;
+    }
+    
+    .register-form {
+      margin-top: 20px;
+    }
+    
+    .register-form :deep(.el-input__inner) {
+      height: 44px;
+      line-height: 44px;
+    }
+    
+    .register-form :deep(.el-form-item__label) {
+      font-weight: 500;
+      color: #606266;
+    }
+    
+    .btn-register {
+      width: 100%;
+      height: 44px;
+      font-size: 16px;
+      margin-top: 10px;
+    }
+    
+    .btn-login {
+      width: 100%;
+      height: 44px;
+      font-size: 16px;
+      margin-top: 12px;
+      margin-left: 0 !important;
+    }
+    
+    .register-form .el-form-item:last-child .el-form-item__content {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .gender-group {
+      display: flex;
+      gap: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="register-container">
+      <div class="register-card">
+        <!-- 头部区域 -->
+        <div class="register-header">
+          <div class="logo-container">
+            <div class="logo">
+              <el-icon><Document /></el-icon>
+            </div>
+          </div>
+          <h2 class="register-title">用户注册</h2>
+        </div>
+        
+        <!-- 注册表单 -->
+        <el-form
+          ref="registerFormRef"
+          :model="registerForm"
+          :rules="registerRules"
+          label-position="top"
+          class="register-form"
+          @keyup.enter="handleRegister"
+        >
+          <!-- 用户名 -->
+          <el-form-item label="用户名" prop="username">
+            <el-input
+              v-model="registerForm.username"
+              placeholder="请输入用户名"
+              clearable
+              :prefix-icon="User"
+            />
+          </el-form-item>
+          
+          <!-- 密码 -->
+          <el-form-item label="密码" prop="password">
+            <el-input
+              v-model="registerForm.password"
+              type="password"
+              placeholder="请输入密码"
+              show-password
+              :prefix-icon="Lock"
+            />
+          </el-form-item>
+          
+          <!-- 确认密码 -->
+          <el-form-item label="确认密码" prop="confirmPassword">
+            <el-input
+              v-model="registerForm.confirmPassword"
+              type="password"
+              placeholder="请再次输入密码"
+              show-password
+              :prefix-icon="Lock"
+            />
+          </el-form-item>
+          
+          <!-- 手机号 -->
+          <el-form-item label="手机号" prop="phone">
+            <el-input
+              v-model="registerForm.phone"
+              placeholder="请输入手机号"
+              clearable
+              :prefix-icon="Phone"
+            />
+          </el-form-item>
+          
+          <!-- 邮箱 -->
+          <el-form-item label="邮箱" prop="email">
+            <el-input
+              v-model="registerForm.email"
+              placeholder="请输入邮箱"
+              clearable
+              :prefix-icon="Message"
+            />
+          </el-form-item>
+          
+          <!-- 性别 -->
+          <el-form-item label="性别" prop="gender">
+            <el-radio-group v-model="registerForm.gender" class="gender-group">
+              <el-radio label="male">男</el-radio>
+              <el-radio label="female">女</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          
+          <!-- 按钮区域 -->
+          <el-form-item>
+            <el-button
+              type="primary"
+              size="large"
+              class="btn-register"
+              :loading="loading"
+              @click="handleRegister"
+            >
+              立即注册
+            </el-button>
+            <el-button
+              size="large"
+              class="btn-login"
+              @click="handleBackToLogin"
+            >
+              返回登录
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    const { createApp, ref, reactive } = Vue;
+    const { ElMessage } = ElementPlus;
+    const { User, Lock, Phone, Message, Document } = ElementPlusIconsVue;
+    
+    createApp({
+      setup() {
+        const registerFormRef = ref(null);
+        const loading = ref(false);
+        
+        // 注册表单数据
+        const registerForm = reactive({
+          username: '',
+          password: '',
+          confirmPassword: '',
+          phone: '',
+          email: '',
+          gender: 'male'
+        });
+        
+        // 自定义验证：确认密码
+        const validateConfirmPassword = (rule, value, callback) => {
+          if (value === '') {
+            callback(new Error('请再次输入密码'));
+          } else if (value !== registerForm.password) {
+            callback(new Error('两次输入的密码不一致'));
+          } else {
+            callback();
+          }
+        };
+        
+        // 自定义验证：手机号
+        const validatePhone = (rule, value, callback) => {
+          const phoneRegex = /^1[3-9]\d{9}$/;
+          if (value === '') {
+            callback(new Error('请输入手机号'));
+          } else if (!phoneRegex.test(value)) {
+            callback(new Error('请输入正确的手机号格式'));
+          } else {
+            callback();
+          }
+        };
+        
+        // 自定义验证：邮箱
+        const validateEmail = (rule, value, callback) => {
+          const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+          if (value === '') {
+            callback(new Error('请输入邮箱'));
+          } else if (!emailRegex.test(value)) {
+            callback(new Error('请输入正确的邮箱格式'));
+          } else {
+            callback();
+          }
+        };
+        
+        // 表单验证规则
+        const registerRules = {
+          username: [
+            { required: true, message: '请输入用户名', trigger: 'blur' },
+            { min: 3, max: 20, message: '用户名长度应为3-20个字符', trigger: 'blur' }
+          ],
+          password: [
+            { required: true, message: '请输入密码', trigger: 'blur' },
+            { min: 6, max: 20, message: '密码长度应为6-20个字符', trigger: 'blur' }
+          ],
+          confirmPassword: [
+            { required: true, message: '请再次输入密码', trigger: 'blur' },
+            { validator: validateConfirmPassword, trigger: 'blur' }
+          ],
+          phone: [
+            { required: true, message: '请输入手机号', trigger: 'blur' },
+            { validator: validatePhone, trigger: 'blur' }
+          ],
+          email: [
+            { required: true, message: '请输入邮箱', trigger: 'blur' },
+            { validator: validateEmail, trigger: 'blur' }
+          ],
+          gender: [
+            { required: true, message: '请选择性别', trigger: 'change' }
+          ]
+        };
+        
+        // 处理注册
+        const handleRegister = () => {
+          registerFormRef.value.validate((valid) => {
+            if (valid) {
+              loading.value = true;
+              // 调用注册 API
+              fetch('http://localhost:8080/api/auth/register', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                  username: registerForm.username,
+                  password: registerForm.password,
+                  phone: registerForm.phone,
+                  email: registerForm.email,
+                  gender: registerForm.gender === 'male' ? 1 : 0
+                })
+              })
+              .then(res => res.json())
+              .then(j => {
+                loading.value = false;
+                if (j.code === 200) {
+                  ElMessage.success('注册成功，即将跳转到登录页');
+                  setTimeout(() => { location.href = 'login.html'; }, 1500);
+                } else {
+                  ElMessage.error(j.message || '注册失败');
+                }
+              })
+              .catch(err => {
+                loading.value = false;
+                ElMessage.error('注册失败：' + err.message);
+              });
+            } else {
+              ElMessage.error('请检查表单填写是否正确');
+              return false;
+            }
+          });
+        };
+        
+        // 返回登录
+        const handleBackToLogin = () => {
+          location.href = 'login.html';
+        };
+        
+        return {
+          registerFormRef,
+          registerForm,
+          registerRules,
+          loading,
+          handleRegister,
+          handleBackToLogin,
+          User,
+          Lock,
+          Phone,
+          Message,
+          Document
+        };
+      }
+    })
+    .use(ElementPlus)
+    .mount('#app');
+  </script>
+</body>
+</html>

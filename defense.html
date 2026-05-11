@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>基于TextRank的新闻摘要自动生成系统 - 答辩PPT</title>
+  <script src="https://lf26-cdn-tos.bytecdntp.com/cdn/expire-1-M/tailwindcss/3.0.23/tailwind.min.js"></script>
+  <link href="https://fonts.loli.net/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@300;400;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Noto Sans SC', 'Inter', sans-serif;
+      background: #000; color: #fff; overflow: hidden;
+    }
+    .slides-container {
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: #0a0a0a;
+    }
+    .slide {
+      width: 100%; height: 100%;
+      max-width: 450px; max-height: 800px;
+      aspect-ratio: 9/16;
+      position: absolute;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 2.5rem;
+      opacity: 0; transform: translateX(100%);
+      transition: all 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+      background: linear-gradient(180deg, #0a0a0a 0%, #000000 100%);
+    }
+    .slide.active { opacity: 1; transform: translateX(0); }
+    .slide.prev { opacity: 0; transform: translateX(-100%); }
+
+    /* 动态光斑 */
+    .light-spot {
+      position: absolute; border-radius: 50%;
+      filter: blur(100px); opacity: 0.25; pointer-events: none;
+    }
+    .ls-1 { width: 300px; height: 300px; background: #3b82f6; top: -100px; right: -100px; animation: f1 20s ease-in-out infinite; }
+    .ls-2 { width: 250px; height: 250px; background: #8b5cf6; bottom: -80px; left: -80px; animation: f2 25s ease-in-out infinite; }
+    .ls-3 { width: 200px; height: 200px; background: #06b6d4; top: 50%; left: 50%; transform: translate(-50%,-50%); animation: f3 18s ease-in-out infinite; }
+    .ls-4 { width: 220px; height: 220px; background: #ec4899; top: 30%; right: -60px; animation: f4 22s ease-in-out infinite; }
+    .ls-5 { width: 180px; height: 180px; background: #10b981; bottom: 20%; left: -50px; animation: f5 20s ease-in-out infinite; }
+
+    @keyframes f1 { 0%,100%{transform:translate(0,0)} 25%{transform:translate(-50px,30px)} 50%{transform:translate(30px,50px)} 75%{transform:translate(50px,-20px)} }
+    @keyframes f2 { 0%,100%{transform:translate(0,0)} 33%{transform:translate(40px,-40px)} 66%{transform:translate(-30px,30px)} }
+    @keyframes f3 { 0%,100%{transform:translate(-50%,-50%) scale(1)} 50%{transform:translate(-50%,-50%) scale(1.2)} }
+    @keyframes f4 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-30px,-40px)} }
+    @keyframes f5 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(30px,30px)} }
+
+    .content { position: relative; z-index: 10; text-align: center; width: 100%; }
+
+    /* 进度条 */
+    .progress-bar {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 7px; z-index: 100;
+    }
+    .progress-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(255,255,255,0.25); cursor: pointer;
+      transition: all 0.3s;
+    }
+    .progress-dot.active { background: #fff; transform: scale(1.35); }
+    .progress-dot:hover { background: rgba(255,255,255,0.55); }
+
+    .page-num {
+      position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%);
+      font-size: 0.8rem; color: rgba(255,255,255,0.35); z-index: 100;
+      letter-spacing: 1px;
+    }
+
+    /* 特殊元素 */
+    .step-num { font-size: 4rem; font-weight: 900; line-height: 1; margin-bottom: 0.5rem; }
+    .formula-box {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0;
+      font-family: 'Inter', monospace; font-size: 0.85rem; color: #e2e8f0;
+      text-align: center; line-height: 1.8;
+    }
+    .tag {
+      display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600; margin: 0.15rem;
+    }
+    .divider-line { width: 40px; height: 3px; background: linear-gradient(90deg,#3b82f6,#8b5cf6); border-radius: 2px; margin: 1rem auto; }
+  </style>
+</head>
+<body>
+<div class="slides-container">
+
+  <!-- ========== Slide 1: 封面 ========== -->
+  <div class="slide active">
+    <div class="light-spot ls-1"></div>
+    <div class="light-spot ls-2"></div>
+    <div class="content">
+      <p class="text-sm font-medium tracking-widest text-blue-400 mb-6">毕业设计答辩</p>
+      <h1 class="text-4xl font-black leading-tight mb-4">基于TextRank算法的<br>新闻摘要自动生成系统</h1>
+      <div class="divider-line"></div>
+      <p class="text-base font-light text-gray-500 mt-4">设计与实现</p>
+      <p class="text-sm font-light text-gray-600 mt-8">Vue 3 · Spring Boot · Python · ECharts</p>
+    </div>
+  </div>
+
+  <!-- ========== Slide 2: 冲击页 - 背景 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-2"></div>
+    <div class="light-spot ls-3"></div>
+    <div class="content">
+      <p class="text-sm font-medium tracking-widest text-gray-500 mb-8 uppercase">Research Background</p>
+      <h1 class="text-4xl font-black leading-tight">
+        每天 10000+ 条新闻<br>
+        你读得完吗？
+      </h1>
+      <p class="text-base font-light text-gray-500 mt-8">信息过载时代的必然选择</p>
+    </div>
+  </div>
+
+  <!-- ========== Slide 3: 三大痛点 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-1"></div>
+    <div class="light-spot ls-4"></div>
+    <div class="content">
+      <h2 class="text-2xl font-bold mb-10">三大痛点</h2>
+      <div class="space-y-7 text-left px-4">
+        <div class="flex items-start gap-4">
+          <span class="text-3xl font-black text-red-400 shrink-0">01</span>
+          <div>
+            <p class="text-lg font-bold text-white">信息爆炸</p>
+            <p class="text-sm font-light text-gray-500 mt-1">海量新闻，用户时间有限</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span class="text-3xl font-black text-orange-400 shrink-0">02</span>
+          <div>
+            <p class="text-lg font-bold text-white">AI 黑盒</p>
+            <p class="text-sm font-light text-gray-500 mt-1">BERT/GPT 不可解释、不可控</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-4">
+          <span class="text-3xl font-black text-blue-400 shrink-0">03</span>
+          <div>
+            <p class="text-lg font-bold text-white">需要可解释性</p>
+            <p class="text-sm font-light text-gray-500 mt-1">教学科研场景要求每步可追溯</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Slide 4: 冲击页 - 架构 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-3"></div>
+    <div class="light-spot ls-5"></div>
+    <div class="content">
+      <p class="text-sm font-medium tracking-widest text-gray-500 mb-6 uppercase">System Architecture</p>
+      <h1 class="text-4xl font-black leading-tight">四层解耦架构<br>每一层都独立进化</h1>
+    </div>
+  </div>
+
+  <!-- ========== Slide 5: 技术栈 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-1"></div>
+    <div class="light-spot ls-2"></div>
+    <div class="content">
+      <h2 class="text-xl font-bold mb-8 text-gray-300">技术栈全景</h2>
+      <div class="space-y-5">
+        <div class="flex items-center gap-4 bg-white/5 rounded-xl p-4">
+          <span class="tag bg-green-500/20 text-green-400">前端</span>
+          <span class="text-sm font-light text-gray-300">Vue 3 + Element Plus + ECharts</span>
+        </div>
+        <div class="flex items-center gap-4 bg-white/5 rounded-xl p-4">
+          <span class="tag bg-blue-500/20 text-blue-400">后端</span>
+          <span class="text-sm font-light text-gray-300">Spring Boot + MyBatis-Plus + MySQL</span>
+        </div>
+        <div class="flex items-center gap-4 bg-white/5 rounded-xl p-4">
+          <span class="tag bg-yellow-500/20 text-yellow-400">算法</span>
+          <span class="text-sm font-light text-gray-300">Python + jieba 中文分词</span>
+        </div>
+        <div class="flex items-center gap-4 bg-white/5 rounded-xl p-4">
+          <span class="tag bg-purple-500/20 text-purple-400">通信</span>
+          <span class="text-sm font-light text-gray-300">ProcessBuilder + JSON 松耦合</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Slide 6: 冲击页 - 算法 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-4"></div>
+    <div class="light-spot ls-3"></div>
+    <div class="content">
+      <p class="text-sm font-medium tracking-widest text-gray-500 mb-6 uppercase">Core Algorithm</p>
+      <h1 class="text-4xl font-black leading-tight">TextRank<br>图排序算法</h1>
+      <p class="text-base font-light text-gray-500 mt-6">从 PageRank 到句子排序</p>
+    </div>
+  </div>
+
+  <!-- ========== Slide 7: Step 1-2 预处理与建图 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-2"></div>
+    <div class="light-spot ls-5"></div>
+    <div class="content">
+      <span class="step-num text-blue-400">01-02</span>
+      <h2 class="text-2xl font-bold mb-3">预处理 &amp; 建图</h2>
+      <p class="text-sm font-light text-gray-500 mb-6">从原始文本到图结构</p>
+      <div class="text-left space-y-3 px-2">
+        <div class="flex items-center gap-3">
+          <span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
+          <span class="text-sm text-gray-300">jieba 分句 → jieba 分词 → 去停用词</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="w-2 h-2 rounded-full bg-purple-400 shrink-0"></span>
+          <span class="text-sm text-gray-300">句子两两计算相似度（共有词 overlap）</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span>
+          <span class="text-sm text-gray-300">相似度 &gt; 阈值 → 连边 → 无向加权图</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Slide 8: Step 3-5 排序与输出 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-1"></div>
+    <div class="light-spot ls-3"></div>
+    <div class="content">
+      <span class="step-num text-purple-400">03-05</span>
+      <h2 class="text-2xl font-bold mb-3">迭代排序 &amp; 输出</h2>
+      <p class="text-sm font-light text-gray-500 mb-4">随机游走 + 位置增强</p>
+      <div class="formula-box">
+        WS(V<sub>i</sub>) = (1-d) + d × Σ <span class="text-blue-400">(w<sub>ij</sub>/Σw<sub>jk</sub>)</span> × WS(V<sub>j</sub>)
+      </div>
+      <div class="flex gap-3 mt-4 justify-center flex-wrap">
+        <span class="tag bg-blue-500/20 text-blue-300">d = 0.85</span>
+        <span class="tag bg-green-500/20 text-green-300">收敛误差 &lt; 0.0001</span>
+        <span class="tag bg-yellow-500/20 text-yellow-300">输出 Top-N</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Slide 9: 金句 - 位置权重创新 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-4"></div>
+    <div class="light-spot ls-2"></div>
+    <div class="content">
+      <span class="text-6xl text-gray-600 block mb-1">"</span>
+      <p class="text-xl font-bold mb-4 leading-relaxed">
+        最终得分 = TextRank得分<br><span class="text-3xl text-blue-400">×</span> 位置权重
+      </p>
+      <div class="divider-line"></div>
+      <div class="flex gap-3 justify-center mt-4 flex-wrap">
+        <span class="tag bg-red-500/20 text-red-300 text-xs">标题 ×1.5</span>
+        <span class="tag bg-orange-500/20 text-orange-300 text-xs">首段 ×1.3</span>
+        <span class="tag bg-green-500/20 text-green-300 text-xs">末段 ×1.1</span>
+      </div>
+      <p class="text-sm font-light text-gray-500 mt-6">— 针对中文新闻倒金字塔写作习惯优化</p>
+    </div>
+  </div>
+
+  <!-- ========== Slide 10: 冲击页 - 可视化 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-5"></div>
+    <div class="light-spot ls-1"></div>
+    <div class="content">
+      <p class="text-sm font-medium tracking-widest text-gray-500 mb-6 uppercase">Visualization</p>
+      <h1 class="text-4xl font-black leading-tight">不只是给你摘要<br>而是让你看懂它</h1>
+    </div>
+  </div>
+
+  <!-- ========== Slide 11: 四维可视化 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-3"></div>
+    <div class="light-spot ls-4"></div>
+    <div class="content">
+      <h2 class="text-xl font-bold mb-8 text-gray-200">四维可视化分析</h2>
+      <div class="grid grid-cols-2 gap-4 w-full px-2">
+        <div class="bg-white/5 rounded-xl p-4 text-left">
+          <span class="text-2xl mb-2 block">📊</span>
+          <p class="text-sm font-bold text-white">句子权重柱状图</p>
+          <p class="text-xs font-light text-gray-500 mt-1">谁最重要 一目了然</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-4 text-left">
+          <span class="text-2xl mb-2 block">🔥</span>
+          <p class="text-sm font-bold text-white">相似度热力图</p>
+          <p class="text-xs font-light text-gray-500 mt-1">句子间语义关联强度</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-4 text-left">
+          <span class="text-2xl mb-2 block">🕸️</span>
+          <p class="text-sm font-bold text-white">句子网络图</p>
+          <p class="text-xs font-light text-gray-500 mt-1">图结构 直观展示</p>
+        </div>
+        <div class="bg-white/5 rounded-xl p-4 text-left">
+          <span class="text-2xl mb-2 block">☁️</span>
+          <p class="text-sm font-bold text-white">关键词词云</p>
+          <p class="text-xs font-light text-gray-500 mt-1">核心话题 自动提取</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Slide 12: 功能全景 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-1"></div>
+    <div class="light-spot ls-2"></div>
+    <div class="content">
+      <h2 class="text-xl font-bold mb-8 text-gray-200">系统功能全景</h2>
+      <div class="space-y-4 w-full px-2">
+        <div class="bg-gradient-to-r from-blue-500/10 to-transparent rounded-xl p-4 text-left flex items-center gap-4">
+          <span class="text-2xl">✨</span>
+          <div><p class="text-sm font-bold text-white">摘要生成</p><p class="text-xs text-gray-500">输入原文 → 一键生成 → 可视化展示</p></div>
+        </div>
+        <div class="bg-gradient-to-r from-purple-500/10 to-transparent rounded-xl p-4 text-left flex items-center gap-4">
+          <span class="text-2xl">📋</span>
+          <div><p class="text-sm font-bold text-white">历史记录</p><p class="text-xs text-gray-500">自动保存 · 分页浏览 · 删除管理</p></div>
+        </div>
+        <div class="bg-gradient-to-r from-cyan-500/10 to-transparent rounded-xl p-4 text-left flex items-center gap-4">
+          <span class="text-2xl">👤</span>
+          <div><p class="text-sm font-bold text-white">个人中心</p><p class="text-xs text-gray-500">查看公告 · 修改信息 · 参数偏好</p></div>
+        </div>
+        <div class="bg-gradient-to-r from-pink-500/10 to-transparent rounded-xl p-4 text-left flex items-center gap-4">
+          <span class="text-2xl">⚙️</span>
+          <div><p class="text-sm font-bold text-white">管理后台</p><p class="text-xs text-gray-500">用户 · 记录 · 公告 · 停用词库</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Slide 13: 创新点 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-4"></div>
+    <div class="light-spot ls-5"></div>
+    <div class="content">
+      <h2 class="text-xl font-bold mb-8 text-gray-200">四大创新点</h2>
+      <div class="space-y-5 text-left px-3">
+        <div class="flex items-start gap-3">
+          <span class="text-xl font-black text-blue-400 shrink-0 mt-0.5">①</span>
+          <div>
+            <p class="text-base font-bold text-white">位置权重增强策略</p>
+            <p class="text-xs font-light text-gray-500 mt-0.5">针对中文新闻倒金字塔结构的优化</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="text-xl font-black text-purple-400 shrink-0 mt-0.5">②</span>
+          <div>
+            <p class="text-base font-bold text-white">全链路四维可视化</p>
+            <p class="text-xs font-light text-gray-500 mt-0.5">权重·热力图·网络图·词云</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="text-xl font-black text-cyan-400 shrink-0 mt-0.5">③</span>
+          <div>
+            <p class="text-base font-bold text-white">算法解耦架构</p>
+            <p class="text-xs font-light text-gray-500 mt-0.5">Python 独立部署，便于算法迭代</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="text-xl font-black text-green-400 shrink-0 mt-0.5">④</span>
+          <div>
+            <p class="text-base font-bold text-white">降级容错机制</p>
+            <p class="text-xs font-light text-gray-500 mt-0.5">算法异常时自动降级为首尾句提取</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Slide 14: 对比定位 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-2"></div>
+    <div class="light-spot ls-3"></div>
+    <div class="content">
+      <p class="text-sm font-medium tracking-widest text-gray-500 mb-8 uppercase">Positioning</p>
+      <div class="mb-10">
+        <p class="text-lg text-gray-500 line-through decoration-red-500/60 decoration-2">深度学习黑盒模型</p>
+        <p class="text-3xl my-4 font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">可解释的摘要系统</p>
+      </div>
+      <p class="text-sm font-light text-gray-500 leading-relaxed max-w-[280px] mx-auto">
+        不是替代 BERT/GPT<br>
+        而是在教学科研场景下<br>
+        提供一种<span class="text-white font-normal">可控、可追溯</span>的解决方案
+      </p>
+    </div>
+  </div>
+
+  <!-- ========== Slide 15: 结尾 ========== -->
+  <div class="slide">
+    <div class="light-spot ls-1"></div>
+    <div class="light-spot ls-2"></div>
+    <div class="light-spot ls-3"></div>
+    <div class="content">
+      <h1 class="text-3xl font-bold mb-6">感谢各位老师聆听</h1>
+      <div class="divider-line"></div>
+      <p class="text-xl font-light text-gray-400 mt-6 mb-10">欢迎提问与指导</p>
+      <div class="flex gap-3 justify-center">
+        <span class="tag bg-blue-500/20 text-blue-300">基于TextRank</span>
+        <span class="tag bg-purple-500/20 text-purple-300">新闻摘要系统</span>
+      </div>
+      <p class="text-xs font-light text-gray-600 mt-10">← → 键盘翻页</p>
+    </div>
+  </div>
+
+</div><!-- end slides-container -->
+
+<!-- 进度条 -->
+<div class="progress-bar" id="progressBar"></div>
+<div class="page-num" id="pageNum">1 / 15</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const progressBar = document.getElementById('progressBar');
+const pageNum = document.getElementById('pageNum');
+let current = 0;
+
+slides.forEach((_, i) => {
+  const dot = document.createElement('div');
+  dot.className = 'progress-dot' + (i === 0 ? ' active' : '');
+  dot.onclick = () => go(i);
+  progressBar.appendChild(dot);
+});
+
+function update() {
+  slides.forEach((s, i) => s.classList.remove('active', 'prev'));
+  if (current >= 0 && current < slides.length) slides[current].classList.add('active');
+  slides.forEach((s, i) => { if (i < current) s.classList.add('prev'); });
+  document.querySelectorAll('.progress-dot').forEach((d, i) => d.classList.toggle('active', i === current));
+  pageNum.textContent = (current + 1) + ' / ' + slides.length;
+}
+
+function next() { if (current < slides.length - 1) { current++; update(); } }
+function prev() { if (current > 0) { current--; update(); } }
+function go(i) { current = i; update(); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') next();
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace') prev();
+  if (e.key === 'Home') go(0);
+  if (e.key === 'End') go(slides.length - 1);
+});
+
+// 触摸滑动
+let tx = 0;
+document.addEventListener('touchstart', e => tx = e.touches[0].clientX);
+document.addEventListener('touchend', e => {
+  const diff = tx - e.changedTouches[0].clientX;
+  if (Math.abs(diff) > 50) diff > 0 ? next() : prev();
+});
+</script>
+</body>
+</html>

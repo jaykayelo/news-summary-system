@@ -1,0 +1,54 @@
+# === IDE ===
+.idea/
+.vscode/
+*.iml
+
+# === Java/Backend ===
+target/
+*.class
+*.jar
+*.war
+*.log
+
+# === Node/Frontend ===
+node_modules/
+dist/
+.cache/
+
+# === Python (算法脚本产物) ===
+__pycache__/
+*.pyc
+test_py.txt
+test_write.txt
+verify_sql.txt
+run_sql*.txt
+
+# === OS ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === Env ===
+.env
+.env.local
+*.local
+
+# === 临时文件 ===
+*.tmp
+*.bak
+*.swp
+*~
+
+# === 数据库脚本（已执行过的）===
+fix_db.py
+fix_admin_sw.py
+full_fix.py
+audit_db.py
+final_verify.py
+insert_sw.py
+run_sql.py
+run_sql2.py
+verify_sql.py
+insert_stopwords.sql
+run_sw.bat
+run_init.bat

@@ -1,0 +1,624 @@
+<!-- 页面名称: 管理员-新闻数据管理页 | 用途: 管理系统中的新闻数据 | 路由: /admin/news -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新闻数据管理 | 管理员后台</title>
+  <!-- CDN引入 -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+  <script src="https://unpkg.com/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+      background-color: #f0f2f5;
+    }
+    
+    /* 左侧固定侧边栏 */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 200px;
+      height: 100vh;
+      background-color: #304156;
+      z-index: 100;
+    }
+    
+    .sidebar-header {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .sidebar-menu {
+      border-right: none;
+    }
+    
+    .sidebar-menu .el-menu-item {
+      height: 50px;
+      line-height: 50px;
+    }
+    
+    .sidebar-menu .el-menu-item:hover {
+      background-color: #263445 !important;
+    }
+    
+    .sidebar-menu .el-menu-item.is-active {
+      background-color: #1890ff !important;
+    }
+    
+    /* 右侧内容区 */
+    .main-content {
+      margin-left: 200px;
+      padding: 24px;
+      min-height: 100vh;
+    }
+    
+    /* 面包屑 */
+    .breadcrumb-wrapper {
+      margin-bottom: 20px;
+    }
+    
+    /* 筛选栏卡片 */
+    .filter-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .filter-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .filter-item .label {
+      color: #606266;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    
+    /* 数据表格卡片 */
+    .table-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    
+    .table-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+    }
+    
+    /* 内容预览样式 */
+    .content-preview {
+      color: #606266;
+      max-width: 300px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    /* 标题样式 */
+    .news-title {
+      color: #303133;
+      font-weight: 500;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    /* 操作按钮 */
+    .action-btns {
+      display: flex;
+      gap: 8px;
+    }
+    
+    /* 详情弹窗内容 */
+    .detail-content {
+      max-height: 500px;
+      overflow-y: auto;
+      line-height: 1.8;
+      color: #303133;
+      padding: 10px;
+      background: #f5f7fa;
+      border-radius: 4px;
+    }
+    
+    /* 分页 */
+    .pagination-wrapper {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 左侧固定侧边栏 -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <el-icon style="margin-right: 8px;"><setting /></el-icon>
+        管理后台
+      </div>
+      <el-menu
+        class="sidebar-menu"
+        background-color="#304156"
+        text-color="#bfcbd9"
+        active-text-color="#fff"
+        :default-active="activeMenu"
+        @select="handleMenuSelect"
+      >
+        <el-menu-item index="users">
+          <i class="el-icon-user"></i>
+          <span>用户管理</span>
+        </el-menu-item>
+        <el-menu-item index="news">
+          <i class="el-icon-document"></i>
+          <span>新闻数据管理</span>
+        </el-menu-item>
+        <el-menu-item index="records">
+          <i class="el-icon-document-checked"></i>
+          <span>摘要记录管理</span>
+        </el-menu-item>
+        <el-menu-item index="ratings">
+          <i class="el-icon-star-on"></i>
+          <span>评分统计</span>
+        </el-menu-item>
+        <el-menu-item index="stopwords">
+          <i class="el-icon-folder"></i>
+          <span>停用词管理</span>
+        </el-menu-item>
+        <el-menu-item index="announcement">
+          <i class="el-icon-bell"></i>
+          <span>系统公告</span>
+        </el-menu-item>
+        <el-menu-item index="logout">
+          <i class="el-icon-switch-button"></i>
+          <span>退出登录</span>
+        </el-menu-item>
+      </el-menu>
+    </div>
+    
+    <!-- 右侧内容区 -->
+    <div class="main-content">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-wrapper">
+        <el-breadcrumb separator=">">
+          <el-breadcrumb-item :to="{ path: '/admin/dashboard' }">首页</el-breadcrumb-item>
+          <el-breadcrumb-item>新闻数据管理</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+      
+      <!-- 筛选栏 -->
+      <div class="filter-card">
+        <div class="filter-row">
+          <div class="filter-item">
+            <span class="label">时间段：</span>
+            <el-date-picker
+              v-model="filterForm.dateRange"
+              type="daterange"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              value-format="YYYY-MM-DD"
+              style="width: 260px;"
+            ></el-date-picker>
+          </div>
+          <div class="filter-item">
+            <span class="label">用户ID：</span>
+            <el-input
+              v-model="filterForm.userId"
+              placeholder="请输入用户ID"
+              clearable
+              style="width: 160px;"
+            ></el-input>
+          </div>
+          <div class="filter-item">
+            <span class="label">关键词：</span>
+            <el-input
+              v-model="filterForm.keyword"
+              placeholder="请输入关键词"
+              clearable
+              style="width: 180px;"
+            ></el-input>
+          </div>
+          <el-button type="primary" :icon="Search" @click="handleSearch">
+            查询
+          </el-button>
+        </div>
+      </div>
+      
+      <!-- 数据表格 -->
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title">新闻数据列表</span>
+          <el-button type="danger" :icon="Delete" @click="handleBatchDelete" :disabled="selectedRows.length === 0">
+            批量删除
+          </el-button>
+        </div>
+        <el-table
+          :data="tableData"
+          stripe
+          height="600"
+          highlight-current-row
+          @selection-change="handleSelectionChange"
+          v-loading="loading"
+        >
+          <el-table-column type="selection" width="55"></el-table-column>
+          <el-table-column prop="id" label="新闻ID" width="100"></el-table-column>
+          <el-table-column label="标题" min-width="200">
+            <template #default="scope">
+              <span class="news-title" :title="scope.row.title">{{ scope.row.title }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="内容预览" min-width="250">
+            <template #default="scope">
+              <span class="content-preview" :title="scope.row.content">{{ scope.row.contentPreview }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="userName" label="提交用户" width="120"></el-table-column>
+          <el-table-column prop="submitTime" label="提交时间" width="160"></el-table-column>
+          <el-table-column label="操作" width="150" fixed="right">
+            <template #default="scope">
+              <div class="action-btns">
+                <el-button type="primary" size="small" :icon="View" @click="handleViewDetail(scope.row)">
+                  查看
+                </el-button>
+                <el-button type="danger" size="small" :icon="Delete" @click="handleDelete(scope.row)">
+                  删除
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+        
+        <!-- 分页 -->
+        <div class="pagination-wrapper">
+          <el-pagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
+            :total="total"
+            @size-change="handleSizeChange"
+            @current-change="handleCurrentChange"
+          ></el-pagination>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 查看详情弹窗 -->
+    <el-dialog
+      v-model="detailDialogVisible"
+      title="新闻详情"
+      width="700px"
+      :close-on-click-modal="false"
+    >
+      <div class="detail-content">
+        <h3 style="margin-bottom: 16px; color: #303133;">{{ currentNews.title }}</h3>
+        <p style="color: #909399; margin-bottom: 16px;">
+          <span>提交用户：{{ currentNews.userName }}</span>
+          <span style="margin-left: 24px;">提交时间：{{ currentNews.submitTime }}</span>
+        </p>
+        <div style="line-height: 2; text-align: justify;">
+          {{ currentNews.content }}
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="detailDialogVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+  </div>
+  
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { 
+      UserFilled, 
+      Document, 
+      DocumentChecked, 
+      Collection, 
+      Bell, 
+      SwitchButton,
+      Search,
+      Delete,
+      View,
+      Setting
+    } = ElementPlusIconsVue;
+    
+    createApp({
+      components: {
+        UserFilled,
+        Document,
+        DocumentChecked,
+        Collection,
+        Bell,
+        SwitchButton,
+        Search,
+        Delete,
+        View,
+        Setting
+      },
+      setup() {
+        // 当前激活的菜单
+        const activeMenu = ref('news');
+        
+        // 筛选表单
+        const filterForm = reactive({
+          dateRange: [],
+          userId: '',
+          keyword: ''
+        });
+        
+        // 表格数据
+        const tableData = ref([]);
+        const loading = ref(false);
+        const selectedRows = ref([]);
+        
+        // 分页
+        const currentPage = ref(1);
+        const pageSize = ref(10);
+        const total = ref(0);
+        
+        // 详情弹窗
+        const detailDialogVisible = ref(false);
+        const currentNews = reactive({
+          id: '',
+          title: '',
+          content: '',
+          userName: '',
+          submitTime: ''
+        });
+        
+        // 测试数据
+        const mockData = [
+          {
+            id: '10001',
+            title: '哈梅内伊身亡？伊朗对多国不宣而战，中东局势变天',
+            content: '据多家国际媒体报道，伊朗最高领袖哈梅内伊的健康状况引发外界广泛关注。有消息人士称，哈梅内伊可能已身亡，但伊朗官方尚未对此作出正式回应。与此同时，伊朗近期对多个邻国采取了军事行动，导致中东地区局势急剧紧张。国际社会纷纷呼吁各方保持克制，避免冲突进一步升级。分析人士指出，如果哈梅内伊确实已经去世，伊朗政坛将面临重大权力真空，可能引发内部权力斗争，进而影响整个中东地区的地缘政治格局。联合国安理会已召开紧急会议，讨论当前局势。美国、俄罗斯、中国等大国均表示密切关注事态发展。',
+            userName: '张三',
+            submitTime: '2024-01-15 09:30:25'
+          },
+          {
+            id: '10002',
+            title: '全球气候变化峰会达成历史性协议，各国承诺减排目标',
+            content: '在刚刚闭幕的全球气候变化峰会上，来自190多个国家的代表经过艰苦谈判，最终达成了一项具有里程碑意义的协议。根据协议内容，发达国家承诺在2030年前将碳排放量在2010年基础上减少45%，发展中国家也将制定相应的减排路线图。协议还设立了1000亿美元的气候基金，用于帮助发展中国家应对气候变化带来的挑战。联合国秘书长在闭幕式上表示，这是人类应对气候变化的重要一步，但落实协议内容仍需各国共同努力。环保组织对协议表示欢迎，但认为减排力度仍需进一步加强。',
+            userName: '李四',
+            submitTime: '2024-01-14 16:45:12'
+          },
+          {
+            id: '10003',
+            title: '人工智能技术在医疗领域取得重大突破，新药研发周期大幅缩短',
+            content: '国内某知名科技公司今日宣布，其研发的人工智能药物发现平台成功将新药研发周期从传统的10-15年缩短至3-5年。该平台利用深度学习算法分析海量生物医学数据，能够快速识别潜在的药物靶点和候选化合物。据悉，基于该平台研发的首款抗癌药物已进入临床试验阶段。业内专家表示，人工智能技术的应用将彻底改变制药行业的研发模式，大幅降低研发成本，使更多患者能够用上创新药物。国家药监局表示将积极支持AI制药技术的发展，同时加强监管确保药品安全。',
+            userName: '王五',
+            submitTime: '2024-01-13 11:20:38'
+          },
+          {
+            id: '10004',
+            title: '国内首条磁悬浮旅游线路正式开通，最高时速600公里',
+            content: '连接北京和上海的首条商业运营磁悬浮旅游线路今日正式开通运营。该线路全长1318公里，列车最高运行时速可达600公里，全程仅需2小时15分钟。磁悬浮列车采用最新的高温超导技术，具有噪音低、能耗小、安全性高等优点。开通首日，车票销售火爆，首班车客座率达到95%以上。交通部表示，磁悬浮线路的开通将极大缩短两大城市间的时空距离，促进沿线经济发展。未来五年，我国计划再建设3-5条磁悬浮线路，形成覆盖主要城市的高速磁悬浮网络。',
+            userName: '赵六',
+            submitTime: '2024-01-12 14:55:47'
+          },
+          {
+            id: '10005',
+            title: '新能源汽车销量创新高，市场占有率突破40%',
+            content: '根据中国汽车工业协会最新发布的数据，2023年我国新能源汽车销量达到950万辆，同比增长35.6%，市场占有率达到40.2%，创历史新高。其中，纯电动汽车销量占比超过70%，插电式混合动力汽车销量增长迅速。比亚迪、特斯拉、蔚来等品牌销量位居前列。分析人士指出，新能源汽车市场的快速增长得益于技术进步、政策支持和消费者认知度的提升。预计2024年新能源汽车销量将突破1200万辆，市场占有率有望达到50%。充电桩等基础设施建设也在加速推进，为新能源汽车普及提供保障。',
+            userName: '钱七',
+            submitTime: '2024-01-11 08:15:33'
+          },
+          {
+            id: '10006',
+            title: '量子计算机实现重大突破，计算速度超越传统超级计算机',
+            content: '中国科学院量子信息与量子科技创新研究院今日宣布，我国自主研发的"九章三号"量子计算机在特定任务上的计算速度比目前世界上最快的传统超级计算机快一亿亿倍。该量子计算机采用光量子计算技术，成功实现了255个光子的操纵，创造了新的世界纪录。这一突破标志着我国在量子计算领域已达到世界领先水平。专家表示，量子计算机在密码学、药物设计、金融建模等领域具有广阔的应用前景。虽然通用量子计算机仍需时日，但专用量子计算机有望在5-10年内实现商业化应用。',
+            userName: '孙八',
+            submitTime: '2024-01-10 17:40:56'
+          },
+          {
+            id: '10007',
+            title: '全国多地推出购房新政，首套房贷款利率下调',
+            content: '为稳定房地产市场，促进住房消费，全国多个城市近日陆续出台购房新政。北京、上海、深圳等一线城市宣布下调首套房贷款利率，最低可至3.8%。同时，二套房首付比例也有所降低，部分城市从原来的60%降至40%。此外，多地还推出了购房补贴、税费减免等优惠政策。住建部表示，各地应根据实际情况因城施策，支持刚性和改善性住房需求。业内专家认为，新政的出台将有助于提振市场信心，促进房地产市场平稳健康发展。购房者可密切关注当地政策变化，把握购房时机。',
+            userName: '周九',
+            submitTime: '2024-01-09 10:25:19'
+          },
+          {
+            id: '10008',
+            title: '国产大飞机C919获得国际适航认证，开启国际市场征程',
+            content: '中国商飞公司今日宣布，国产大型客机C919已获得欧洲航空安全局（EASA）颁发的适航认证，标志着C919正式获得进入国际市场的通行证。C919是我国首款按照国际适航标准研制的干线客机，座级158-168座，航程4075-5555公里。截至目前，C919已累计获得国内外订单超过1200架。中国商飞表示，将加快推进C919的批量生产和交付，同时启动下一代宽体客机的研发工作。业内专家认为，C919获得国际适航认证是中国航空工业的重要里程碑，将打破波音和空客在干线客机市场的双寡头垄断格局。',
+            userName: '吴十',
+            submitTime: '2024-01-08 13:50:42'
+          },
+          {
+            id: '10009',
+            title: '5G网络覆盖率达到85%，6G技术研发正式启动',
+            content: '工信部今日发布数据显示，截至2023年底，我国5G基站总数达到337.7万个，5G网络覆盖所有地级市城区和县城城区，5G用户普及率超过60%。同时，工信部宣布正式启动6G技术研发工作，成立6G技术研发推进工作组和专家组。6G技术预计将在2030年左右实现商用，其峰值传输速率将达到1Tbps，是5G的100倍，延迟将降至0.1毫秒以下。6G将支持全息通信、数字孪生、沉浸式XR等全新应用场景。华为、中兴等企业已率先开展6G关键技术研究，我国在6G领域的专利申请量已居全球前列。',
+            userName: '郑十一',
+            submitTime: '2024-01-07 15:35:28'
+          },
+          {
+            id: '10010',
+            title: '全国碳排放权交易市场启动两周年，累计成交额突破100亿元',
+            content: '全国碳排放权交易市场启动两周年之际，上海环境能源交易所发布数据显示，全国碳市场累计成交量达到4.5亿吨，累计成交额突破100亿元。碳市场覆盖年二氧化碳排放量约45亿吨，是全球覆盖温室气体排放量规模最大的碳市场。全国碳市场的建立和运行，有效推动了发电行业低碳转型，促进了企业节能减排。生态环境部表示，将逐步扩大碳市场覆盖范围，把钢铁、建材、有色、石化等高排放行业纳入交易体系。同时，将完善碳市场价格形成机制，增强市场流动性，推动碳市场健康有序发展。',
+            userName: '陈十二',
+            submitTime: '2024-01-06 09:10:55'
+          }
+        ];
+        
+        // 处理数据，添加内容预览
+        const processData = (data) => {
+          return data.map(item => ({
+            ...item,
+            contentPreview: item.content.substring(0, 50) + '...'
+          }));
+        };
+        
+        // 加载表格数据
+        const loadTableData = () => {
+          loading.value = true;
+          setTimeout(() => {
+            const processedData = processData(mockData);
+            tableData.value = processedData;
+            total.value = processedData.length;
+            loading.value = false;
+          }, 300);
+        };
+        
+        // 菜单选择
+        const handleMenuSelect = (index) => {
+          if (index === 'logout') {
+            ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+              confirmButtonText: '确定',
+              cancelButtonText: '取消',
+              type: 'warning'
+            }).then(() => {
+              localStorage.removeItem('admin_token');
+              localStorage.removeItem('admin_name');
+              ElMessage.success('退出登录成功');
+              setTimeout(() => { location.href = 'admin_login.html'; }, 800);
+            }).catch(() => {});
+          } else {
+            const menuRoutes = {
+              users: 'admin_users.html',
+              news: 'admin_news.html',
+              records: 'admin_records.html',
+              ratings: 'admin_ratings.html',
+              stopwords: 'admin_stopwords.html',
+              announcement: 'admin_announcement.html'
+            };
+            if (menuRoutes[index] && index !== 'news') {
+              window.location.href = menuRoutes[index];
+            }
+          }
+        };
+        
+        // 查询
+        const handleSearch = () => {
+          ElMessage.success('查询成功');
+          loadTableData();
+        };
+        
+        // 选择行变化
+        const handleSelectionChange = (selection) => {
+          selectedRows.value = selection;
+        };
+        
+        // 查看详情
+        const handleViewDetail = (row) => {
+          Object.assign(currentNews, row);
+          detailDialogVisible.value = true;
+        };
+        
+        // 删除
+        const handleDelete = (row) => {
+          ElMessageBox.confirm(`确定要删除新闻"${row.title}"吗？`, '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            const index = tableData.value.findIndex(item => item.id === row.id);
+            if (index > -1) {
+              tableData.value.splice(index, 1);
+              total.value--;
+            }
+            ElMessage.success('删除成功');
+          }).catch(() => {});
+        };
+        
+        // 批量删除
+        const handleBatchDelete = () => {
+          if (selectedRows.value.length === 0) {
+            ElMessage.warning('请选择要删除的数据');
+            return;
+          }
+          ElMessageBox.confirm(`确定要删除选中的${selectedRows.value.length}条数据吗？`, '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            const ids = selectedRows.value.map(row => row.id);
+            tableData.value = tableData.value.filter(item => !ids.includes(item.id));
+            total.value = tableData.value.length;
+            selectedRows.value = [];
+            ElMessage.success('批量删除成功');
+          }).catch(() => {});
+        };
+        
+        // 分页大小变化
+        const handleSizeChange = (val) => {
+          pageSize.value = val;
+          loadTableData();
+        };
+        
+        // 页码变化
+        const handleCurrentChange = (val) => {
+          currentPage.value = val;
+          loadTableData();
+        };
+        
+        onMounted(() => {
+          loadTableData();
+        });
+        
+        return {
+          activeMenu,
+          filterForm,
+          tableData,
+          loading,
+          selectedRows,
+          currentPage,
+          pageSize,
+          total,
+          detailDialogVisible,
+          currentNews,
+          Search,
+          Delete,
+          View,
+          handleMenuSelect,
+          handleSearch,
+          handleSelectionChange,
+          handleViewDetail,
+          handleDelete,
+          handleBatchDelete,
+          handleSizeChange,
+          handleCurrentChange
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

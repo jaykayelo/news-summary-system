@@ -1,0 +1,3 @@
+('id', 'int(11)', 'NO', 'PRI', None, 'auto_increment')
+('word', 'varchar(100)', 'NO', 'UNI', None, '')
+('create_time', 'datetime', 'YES', '', 'CURRENT_TIMESTAMP', '')

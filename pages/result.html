@@ -1,0 +1,361 @@
+<!-- 摘要结果页 - 按论文§5.1.4 节三栏布局设计 -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>摘要结果 | 新闻摘要系统</title>
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+  <script src="https://unpkg.com/echarts@5/dist/echarts.min.js"></script>
+  <script src="https://unpkg.com/echarts-wordcloud@2/dist/echarts-wordcloud.min.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f7fa;min-height:100vh}
+    .navbar{height:60px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:fixed;top:0;left:0;right:0;z-index:100}
+    .navbar-left{display:flex;align-items:center;gap:12px;cursor:pointer}
+    .logo{width:36px;height:36px;background:linear-gradient(135deg,#409EFF,#67C23A);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:bold}
+    .system-name{font-size:18px;font-weight:600;color:#303133}
+    .navbar-center{display:flex;gap:4px}
+    .nav-item{padding:8px 16px;border-radius:4px;cursor:pointer;color:#606266;font-size:14px;text-decoration:none;display:flex;align-items:center;gap:4px}
+    .nav-item:hover{background:#F5F7FA;color:#409EFF}.nav-item.active{background:#ECF5FF;color:#409EFF;font-weight:500}
+    .main{padding:84px 24px 24px;max-width:1400px;margin:0 auto}
+    .result-header{background:#fff;border-radius:8px;padding:20px 24px;margin-bottom:20px;box-shadow:0 2px 12px rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:space-between}
+    .rh-title{font-size:18px;font-weight:600;color:#303133;display:flex;align-items:center;gap:8px}
+    .rh-actions{display:flex;gap:12px;align-items:center}
+    .three-cols{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:20px}
+    .card{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.06);overflow:hidden}
+    .ch{padding:16px 20px;border-bottom:1px solid #EBEEF5;display:flex;align-items:center;gap:8px}
+    .ch .el-icon{font-size:18px;color:#409EFF}.ct{font-size:15px;font-weight:600;color:#303133}
+    .cb{padding:20px;max-height:600px;overflow-y:auto}
+    .orig-text{width:100%;min-height:400px;border:1px solid #DCDFE6;border-radius:4px;padding:12px;font-size:14px;line-height:1.8;color:#606266;resize:vertical;background:#FAFAFA}
+    .stats{display:flex;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid #EBEEF5;flex-wrap:wrap}
+    .stat-item{font-size:13px;color:#606266}.stat-item b{color:#409EFF;font-weight:600;margin-left:4px}
+    .summary-text{font-size:15px;line-height:2;color:#303133;text-align:justify}
+    .summary-sentence{padding:10px 12px;margin-bottom:8px;border-radius:4px;border-left:3px solid #409EFF;background:#F5F7FA;cursor:default;transition:all .2s}
+    .summary-sentence:hover{background:#ECF5FF}
+    .summary-sentence.hl{background:#FFF7E6;border-left-color:#E6A23C}
+    .sent-num{display:inline-flex;width:20px;height:20px;background:#409EFF;color:#fff;border-radius:50%;font-size:11px;font-weight:600;align-items:center;justify-content:center;margin-right:8px}
+    .sent-meta{font-size:11px;color:#909399;margin-top:4px;display:flex;gap:10px}
+    .params-panel{background:#F5F7FA;border-radius:6px;padding:12px;margin-bottom:16px}
+    .params-title{font-size:13px;font-weight:600;color:#606266;margin-bottom:8px}
+    .params-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+    .param-cell{font-size:12px;color:#606266}.param-cell b{color:#409EFF}
+    .summary-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+    .chart-tabs :deep(.el-tabs__header){margin-bottom:10px}
+    .chart-tabs :deep(.el-tabs__content){height:420px;overflow-y:auto}
+    .chart-box{width:100%;height:320px}
+    .chart-desc{margin-top:10px;padding:10px;background:#F5F7FA;border-radius:5px;font-size:12px;color:#606266;line-height:1.6}
+    .top-sents{margin-top:12px}
+    .top-sents-title{font-size:13px;font-weight:600;color:#303133;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+    .sent-item{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#FEF0F0;border-radius:5px;margin-bottom:6px;cursor:pointer;transition:transform .2s}
+    .sent-item:hover{transform:translateX(4px)}
+    .sent-rank{width:22px;height:22px;background:#F56C6C;color:#fff;border-radius:50%;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .sent-text{flex:1;color:#606266;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sent-score{color:#F56C6C;font-weight:600;font-size:12px;flex-shrink:0}
+    .kw-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .ld-mask{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.95);z-index:9999;display:flex;align-items:center;justify-content:center}
+    .ld-box{text-align:center}
+    .ld-txt{margin-top:16px;font-size:15px;color:#606266}
+    .err-box{text-align:center;padding:40px}
+    .err-icon{font-size:48px;color:#F56C6C;margin-bottom:16px}
+    .err-msg{color:#F56C6C;font-size:15px;margin-bottom:18px}
+    .err-detail{color:#909399;font-size:13px;margin-bottom:24px;line-height:1.6}
+    @media(max-width:1200px){.three-cols{grid-template-columns:1fr}.card{height:auto}}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="ld-mask" v-if="loading">
+    <div class="ld-box"><el-icon style="font-size:44px;color:#409EFF" class="is-loading"><loading /></el-icon><div class="ld-txt">{{ loadingText }}</div></div>
+  </div>
+
+  <header class="navbar">
+    <div class="navbar-left" @click="go('index')"><div class="logo"><el-icon><document /></el-icon></div><span class="system-name">新闻摘要系统</span></div>
+    <nav class="navbar-center">
+      <a class="nav-item" @click="go('index')"><el-icon style="margin-right:4px"><home-filled /></el-icon>首页</a>
+      <a class="nav-item" @click="go('history')"><el-icon style="margin-right:4px"><timer /></el-icon>历史记录</a>
+    </nav>
+  </header>
+
+  <main class="main">
+    <div class="result-header">
+      <div class="rh-title"><el-icon><circle-check /></el-icon><span>摘要生成结果</span></div>
+      <div class="rh-actions">
+        <el-tag v-if="data" type="success" size="small" effect="dark"><el-icon style="margin-right:3px"><timer /></el-icon>{{ data.processTime||0 }}ms</el-tag>
+        <el-button size="small" @click="go('index')"><el-icon><arrow-left /></el-icon>返回</el-button>
+        <el-button type="primary" plain size="small" @click="go('history')"><el-icon><timer /></el-icon>历史</el-button>
+      </div>
+    </div>
+
+    <div class="three-cols">
+      <!-- 左栏：原文 -->
+      <div class="card">
+        <div class="ch"><el-icon><document /></el-icon><span class="ct">原文内容</span></div>
+        <div class="cb">
+          <textarea class="orig-text" readonly :value="origText"></textarea>
+          <div class="stats" v-if="data">
+            <div class="stat-item">总字数：<b>{{ data.stats?.originalLength||0 }}</b></div>
+            <div class="stat-item">句子数：<b>{{ data.stats?.totalSentences||0 }}</b></div>
+            <div class="stat-item">提取句数：<b>{{ data.stats?.extractedCount||0 }}</b></div>
+            <div class="stat-item">压缩率：<b>{{ compressionRatio }}%</b></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中栏：摘要 -->
+      <div class="card">
+        <div class="ch"><el-icon><circle-check /></el-icon><span class="ct">生成摘要</span></div>
+        <div class="cb" v-if="data">
+          <div class="params-panel" v-if="data.params">
+            <div class="params-title">📐 算法参数（论文§4.4 节）</div>
+            <div class="params-grid">
+              <div class="param-cell">θ = <b>{{ data.params.similarityThreshold }}</b></div>
+              <div class="param-cell">d = <b>{{ data.params.dampingFactor }}</b></div>
+              <div class="param-cell">标题权重=<b>{{ data.params.titleWeight }}</b></div>
+              <div class="param-cell">首段权重=<b>{{ data.params.firstParaWeight }}</b></div>
+              <div class="param-cell">末段权重=<b>{{ data.params.lastParaWeight }}</b></div>
+              <div class="param-cell">提取句数=<b>{{ data.params.sentenceCount }}</b></div>
+            </div>
+          </div>
+          <div class="summary-text">
+            <div v-for="(s,i) in sentences" :key="'s'+i" :class="['summary-sentence', hlIdx===s.index?'hl':'']" @mouseenter="hlIdx=s.index" @mouseleave="hlIdx=-1">
+              <span class="sent-num">{{ i+1 }}</span>{{ s.text }}
+              <div class="sent-meta">
+                <span>第{{ s.index+1 }}句</span>
+                <span>TR={{ (s.finalScore||s.score||0).toFixed(4) }}</span>
+                <span>位置权={{ s.positionWeight }}x</span>
+                <span v-if="s.isTitle" style="color:#E6A23C">★标题句</span>
+                <span v-if="s.isFirstPara" style="color:#67C23A">首段</span>
+                <span v-if="s.isLastPara" style="color:#909399">末段</span>
+              </div>
+            </div>
+          </div>
+          <div class="summary-actions">
+            <el-button type="primary" size="small" @click="doCopy"><el-icon><copy-document /></el-icon>复制</el-button>
+            <el-button size="small" @click="go('index')"><el-icon><refresh /></el-icon>重新生成</el-button>
+            <el-button size="small" @click="doExportTxt"><el-icon><document-copy /></el-icon>TXT</el-button>
+            <el-button size="small" @click="doExportJson"><el-icon><tickets /></el-icon>JSON</el-button>
+          </div>
+        </div>
+        <div class="cb err-box" v-else>
+          <div class="err-icon"><el-icon><warning-filled /></el-icon></div>
+          <div class="err-msg">{{ errMsg || '无法加载数据' }}</div>
+          <div class="err-detail">{{ errDetail }}</div>
+          <el-button type="primary" @click="retry">重新请求</el-button>
+          <el-button style="margin-left:10px" @click="go('index')">返回首页</el-button>
+        </div>
+      </div>
+
+      <!-- 右栏：可视化 -->
+      <div class="card">
+        <div class="ch"><el-icon><trend-charts /></el-icon><span class="ct">可视化分析</span></div>
+        <div class="cb">
+          <el-tabs v-model="tab" class="chart-tabs" type="border-card" @tab-change="onTabChange">
+            <el-tab-pane label="句子权重" name="wt">
+              <div ref="refWt" class="chart-box"></div>
+              <div class="top-sents">
+                <div class="top-sents-title"><el-icon><trophy /></el-icon>关键句排名（按得分降序）</div>
+                <div class="sent-item" v-for="(item,i) in sortedSents" :key="i" @click="jumpTo(item.index)">
+                  <div class="sent-rank">{{ i+1 }}</div>
+                  <div class="sent-text" :title="item.text">{{ item.text }}</div>
+                  <div class="sent-score">{{ (item.finalScore||item.score||0).toFixed(4) }}</div>
+                </div>
+              </div>
+              <div class="chart-desc">柱状图展示所有句子的 TextRank 综合得分。红色标记为提取的关键句。</div>
+            </el-tab-pane>
+            <el-tab-pane label="相似度热力图 ⭐" name="hm">
+              <div ref="refHm" class="chart-box"></div>
+              <div class="chart-desc">热力图展示句子间余弦相似度矩阵（论文§4.4.2 TF-IDF 向量化）。颜色越深语义越相近。阈值θ({{ threshold }}) 以下边已过滤。有效边数：<b>{{ edgeCount }}</b></div>
+            </el-tab-pane>
+            <el-tab-pane label="句子网络" name="net">
+              <div ref="refNet" class="chart-box"></div>
+              <div class="chart-desc">力导向图展示句子关系网络。节点大小对应 TextRank 得分，红色节点为提取的关键句。</div>
+            </el-tab-pane>
+            <el-tab-pane label="关键词云 ⭐" name="wc">
+              <div ref="refWc" class="chart-box"></div>
+              <div class="kw-list">
+                <el-tag v-for="(kw,i) in keywords" :key="i" :type="i<3?'danger':i<7?'warning':'info'" size="small" effect="plain" style="cursor:pointer" @click="highlightKw(kw.word)">
+                  {{ kw.word }} <span style="opacity:.55;font-size:11px">{{ (kw.weight||0).toFixed(3) }}</span>
+                </el-tag>
+              </div>
+              <div class="chart-desc">词云基于 TF-IDF 权重生成（论文§4.4.5）。点击关键词可高亮原文中包含该词的句子。</div>
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const {createApp,ref,computed,onMounted,onUnmounted,nextTick} = Vue;
+const {ElMessage}=ElementPlus;
+const icons = ElementPlusIconsVue;
+const API='http://localhost:8080/api';
+
+createApp({
+  components:icons,
+  setup(){
+    const loading=ref(true), loadingText=ref('正在加载结果...'), tab=ref('wt');
+    const origText=ref(''), data=ref(null), errMsg=ref(''), errDetail=ref('');
+    const hlIdx=ref(-1);
+    const refWt=ref(), refHm=ref(), refNet=ref(), refWc=ref();
+    let cWt=null,cHm=null,cNet=null,cWc=null;
+
+    const sentences = computed(()=>data.value?.sentences||[]);
+    const keywords = computed(()=>data.value?.keywords||[]);
+    const summaryLen = computed(()=>data.value?.summaryText?.length||0);
+    const compressionRatio = computed(()=>{
+      if(!data.value?.stats?.originalLength||!summaryLen.value)return 0;
+      return (summaryLen.value*100/data.value.stats.originalLength).toFixed(1);
+    });
+    const threshold = computed(()=>data.value?.params?.similarityThreshold||0.1);
+    const edgeCount = computed(()=>data.value?.similarityMatrix?.edgeCount||0);
+    const sortedSents = computed(()=>{
+      if(!sentences.value.length)return[];
+      return [...sentences.value].sort((a,b)=>(b.finalScore||b.score||0)-(a.finalScore||a.score||0));
+    });
+
+    const loadResult = async ()=>{
+      loading.value=true; loadingText.value='正在加载摘要结果...';
+      try{
+        const text = localStorage.getItem('summary_input_text')||'';
+        const paramsStr = localStorage.getItem('summary_params')||'';
+        if(!text){ throw new Error('未找到输入文本'); }
+        const params = paramsStr?JSON.parse(paramsStr):{};
+        let token = localStorage.getItem('auth_token')||'';
+        if(!token){
+          const lr = await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password:'admin123'})});
+          const lj = await lr.json();
+          if(lj.code!==200||!lj.data?.token)throw new Error('登录失败');
+          localStorage.setItem('auth_token',lj.data.token); token=lj.data.token;
+        }
+        loadingText.value='正在调用 TextRank 算法...';
+        const res = await fetch(API+'/summary/generate',{
+          method:'POST',
+          headers:{'Content-Type':'application/json','Authorization':token},
+          body:JSON.stringify({text,...params})
+        });
+        const j = await res.json();
+        if(j.code!==200)throw new Error(j.message||'服务端错误');
+        data.value=j.data; origText.value=text;
+        loading.value=false;
+        ElMessage.success(`摘要生成完成！耗时${j.data.processTime||0}ms`);
+        await nextTick(); renderAll();
+      }catch(e){
+        console.error('[Result]',e);
+        loading.value=false;
+        errMsg.value=e.message||'加载失败';
+        errDetail.value='请确认：\n1. 后端已启动\n2. MySQL 正在运行\n3. Python 依赖已安装';
+      }
+    };
+
+    const renderAll=()=>{ renderWt();renderHm();renderNet();renderWc(); };
+    const onTabChange=(t)=>{ nextTick(()=>{ if(t==='wt')renderWt();else if(t==='hm')renderHm();else if(t==='net')renderNet();else if(t==='wc')renderWc(); }); };
+
+    const renderWt=()=>{
+      if(!refWt.value||!data.value)return;
+      if(cWt)cWt.dispose(); cWt=echarts.init(refWt.value);
+      const s=data.value.sentences||[]; const extIds=new Set(s.map(x=>x.index));
+      cWt.setOption({
+        tooltip:{trigger:'axis'},
+        grid:{left:'3%',right:'4%',bottom:'3%',top:'6%',containLabel:true},
+        xAxis:{type:'category',data:s.map((_,i)=>`S${i+1}`),axisLabel:{color:'#606266',fontSize:10}},
+        yAxis:{type:'value',axisLabel:{color:'#606266'},splitLine:{lineStyle:{color:#EBEEF5'}}},
+        series:[{type:'bar',barWidth:'55%',data:s.map((x,i)=>({value:x.finalScore||x.score||0,itemStyle:{color:extIds.has(x.index)?'#F56C6C':'#409EFF',borderRadius:[4,4,0,0]}})),
+          label:{show:true,position:'top',fontSize:10,formatter:p=>p.value.toFixed(3)}}]
+      });
+    };
+
+    const renderHm=()=>{
+      if(!refHm.value||!data.value)return;
+      if(cHm)cHm.dispose(); cHm=echarts.init(refHm.value);
+      const m=data.value.similarityMatrix;if(!m||!m.data)return;
+      const n=m.size||m.data.length;
+      const labels=m.labels||Array.from({length:n},(_,i)=>`S${i+1}`);
+      const hd=[];
+      for(let i=0;i<n;i++)for(let j=0;j<n;j++)hd.push([j,i,m.data[i]?.[j]||0]);
+      cHm.setOption({
+        tooltip:{position:'top',formatter:p=>`S${labels[p.data[1]]} ↔ S${labels[p.data[0]]}\n相似度：${p.data[2].toFixed(4)}`},
+        grid:{left:'14%',right:'8%',top:'6%',bottom:'12%'},
+        xAxis:{type:'category',data:labels,splitArea:{show:true},axisLabel:{color:'#606266',fontSize:9}},
+        yAxis:{type:'category',data:labels,splitArea:{show:true},axisLabel:{color:'#606266',fontSize:9}},
+        visualMap:{min:0,max:1,calculable:true,orient:'horizontal',left:'center',bottom:'0',
+          inRange:{color:['#FFF','#FFF0E6','#FFE4D4','#FFB6A8','#FF8A70','#E85A30','#C41A00']},
+          textStyle:{color:'#606266',fontSize:10}},
+        series:[{type:'heatmap',data:hd,
+          label:{show:true,formatter:p=>p.data[2]>0.01?p.data[2].toFixed(2):'',fontSize:9},
+          emphasis:{itemStyle:{shadowBlur:8}}}]
+      });
+    };
+
+    const renderNet=()=>{
+      if(!refNet.value||!data.value)return;
+      if(cNet)cNet.dispose(); cNet=echarts.init(refNet.value);
+      const s=data.value.sentences||[]; const m=data.value.similarityMatrix;
+      const extSet=new Set(s.map(x=>x.index));
+      const nodes=s.map((x,i)=>({id:String(i),name:`S${i+1}`,value:x.finalScore||x.score||0,
+        symbolSize:Math.max(22,(x.finalScore||x.score||0)*140+18),
+        itemStyle:{color:extSet.has(x.index)?'#F56C6C':'#409EFF',borderWidth:2},
+        label:{show:true,fontSize:11,color:'#fff'}}));
+      const links=[];
+      if(m&&m.data){
+        for(let i=0;i<s.length;i++)for(let j=i+1;j<s.length;j++){
+          const sim=m.data[i]?.[j]||0;
+          if(sim>0.01)links.push({source:String(i),target:String(j),value:+sim.toFixed(3),
+            lineStyle:{width:Math.max(1,sim*7),opacity:0.4+sim*0.5,curveness:0.2}});
+        }
+      }
+      cNet.setOption({
+        tooltip:{formatter:p=>p.dataType==='node'?`${p.name} TR=${p.value?.toFixed(4)}`:`${p.data.source}→${p.data.target} sim=${p.data.value}`},
+        series:[{type:'graph',layout:'force',data:nodes,links:links,roam:true,
+          force:{repulsion:220,edgeLength:[70,180]},lineStyle:{opacity:.6},
+          emphasis:{focus:'adjacency'},label:{show:true,fontSize:11,color:'#fff'}}]
+      });
+    };
+
+    const renderWc=()=>{
+      if(!refWc.value||!data.value)return;
+      if(cWc)cWc.dispose(); cWc=echarts.init(refWc.value);
+      const kws=data.value.keywords||[];if(!kws.length)return;
+      const maxW=Math.max(...kws.map(k=>k.weight||0))||1;
+      const pal=['#E74C3C','#3498DB','#2ECC71','#F39C12','#9B59B6','#1ABC9C','#E67E22','#34495E'];
+      cWc.setOption({
+        tooltip:{show:true},
+        series:[{type:'wordCloud',shape:'circle',left:'center',top:'center',width:'88%',height:'88%',
+          sizeRange:[14,54],rotationRange:[-45,45],rotationStep:22,gapSize:8,
+          textStyle:{fontFamily:'Microsoft YaHei,sans-serif',fontWeight:'bold',
+            color:()=>pal[Math.floor(Math.random()*pal.length)]},
+          data:kws.map(k=>({name:k.word,value:Math.max(18,(k.weight/maxW)*90)}))}]
+      });
+    };
+
+    const go=p=>{const m={index:'index.html',history:'history.html'};if(m[p])location.href=m[p]};
+    const doCopy=()=>{ navigator.clipboard.writeText(data.value?.summaryText||'').then(()=>ElMessage.success('已复制')); };
+    const doExportTxt=()=>{
+      const d=data.value;if(!d)return;
+      let t='='.repeat(46)+'\n新闻摘要\n'+'='.repeat(46)+'\n原文:\n'+origText.value+'\n\n摘要:\n'+d.summaryText+'\n';
+      if(d.keywords)t+='\n关键词：'+d.keywords.map(k=>k.word).join('、')+'\n';
+      download(t,'summary.txt','text/plain');ElMessage.success('导出成功');
+    };
+    const doExportJson=()=>{ download(JSON.stringify(data.value,null,2),'summary.json','application/json');ElMessage.success('导出成功'); };
+    const download=(c,f,m)=>{ const b=new Blob([c],{type:m});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(b);a.remove()},100); };
+    const jumpTo=idx=>{hlIdx.value=idx;const els=document.querySelectorAll('.summary-sentence');if(els[idx])els[idx].scrollIntoView({behavior:'smooth',block:'center'})};
+    const highlightKw=w=>{ ElMessage.info('关键词：'+w); };
+    const retry=()=>loadResult();
+
+    onMounted(()=>{loadResult();window.addEventListener('resize',handleResize)});
+    onUnmounted(()=>{window.removeEventListener('resize',handleResize);cWt?.dispose();cHm?.dispose();cNet?.dispose();cWc?.dispose()});
+    const handleResize=()=>{cWt?.resize();cHm?.resize();cNet?.resize();cWc?.resize()};
+
+    return{loading,loadingText,tab,origText,data,errMsg,errDetail,hlIdx,refWt,refHm,refNet,refWc,
+      sentences,keywords,summaryLen,compressionRatio,threshold,edgeCount,sortedSents,
+      go,doCopy,doExportTxt,doExportJson,jumpTo,highlightKw,retry,onTabChange};
+  }
+}).use(ElementPlus).mount('#app');
+</script>
+</body>
+</html>

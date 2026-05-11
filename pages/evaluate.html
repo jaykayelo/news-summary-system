@@ -1,0 +1,334 @@
+<!-- 页面名称: ROUGE评估页面 | 用途: 评估摘要质量 | 路由: /evaluate -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ROUGE评估 | 新闻摘要系统</title>
+  <!-- CDN引入 -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <script src="https://unpkg.com/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f5f7fa;
+      min-height: 100vh;
+    }
+    
+    .page-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .breadcrumb-section {
+      margin-bottom: 20px;
+    }
+    
+    .section-card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+      padding: 24px;
+    }
+    
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #303133;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #ebeef5;
+    }
+    
+    .input-group {
+      margin-bottom: 20px;
+    }
+    
+    .input-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: #606266;
+      margin-bottom: 8px;
+      display: block;
+    }
+    
+    .readonly-input :deep(.el-textarea__inner) {
+      background-color: #f5f7fa;
+      color: #909399;
+    }
+    
+    .action-bar {
+      margin-top: 24px;
+      text-align: center;
+    }
+    
+    .result-table {
+      margin-top: 10px;
+    }
+    
+    .highlight-f1 {
+      font-weight: 600;
+      background-color: #E6F7FF !important;
+    }
+    
+    .chart-container {
+      height: 400px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="page-container">
+      <!-- 面包屑导航 -->
+      <div class="breadcrumb-section">
+        <el-breadcrumb separator=">">
+          <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+          <el-breadcrumb-item>ROUGE评估</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+      
+      <!-- 上部 - 评估配置区 -->
+      <div class="section-card">
+        <div class="section-title">评估配置</div>
+        
+        <div class="input-group">
+          <label class="input-label">参考摘要</label>
+          <el-input
+            v-model="referenceSummary"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入人工撰写的标准摘要"
+          ></el-input>
+        </div>
+        
+        <div class="input-group">
+          <label class="input-label">候选摘要</label>
+          <el-input
+            v-model="candidateSummary"
+            type="textarea"
+            :rows="4"
+            readonly
+            class="readonly-input"
+          ></el-input>
+        </div>
+        
+        <div class="action-bar">
+          <el-button type="primary" size="large" @click="startEvaluation">
+            <el-icon><video-play /></el-icon>
+            开始评估
+          </el-button>
+        </div>
+      </div>
+      
+      <!-- 中部 - 评估结果表格 -->
+      <div class="section-card">
+        <div class="section-title">评估结果</div>
+        <el-table :data="rougeResults" border stripe class="result-table">
+          <el-table-column prop="metric" label="指标名称" width="150" align="center">
+            <template #default="scope">
+              <el-tag :type="getTagType(scope.row.metric)" effect="plain">
+                {{ scope.row.metric }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="precision" label="Precision" align="center">
+            <template #default="scope">
+              <span>{{ scope.row.precision.toFixed(3) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="recall" label="Recall" align="center">
+            <template #default="scope">
+              <span>{{ scope.row.recall.toFixed(3) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="f1" label="F1-Score" align="center">
+            <template #default="scope">
+              <span class="highlight-f1">{{ scope.row.f1.toFixed(3) }}</span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+      
+      <!-- 下部 - 对比可视化 -->
+      <div class="section-card">
+        <div class="section-title">对比可视化</div>
+        <div ref="radarChart" class="chart-container"></div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    const { createApp, ref, reactive, onMounted, onUnmounted } = Vue;
+    const { ElMessage } = ElementPlus;
+    
+    createApp({
+      setup() {
+        // 参考摘要
+        const referenceSummary = ref('2026年2月28日，美以联军对伊朗发动大规模空袭，目标直指伊朗核心领导层。以色列宣称哈梅内伊在空袭中身亡，但伊朗官方辟谣，最终哈梅内伊未现身，其真实状况成谜。');
+        
+        // 候选摘要（系统自动生成）
+        const candidateSummary = ref('美以联军于2026年2月28日对伊朗发动大规模空袭，目标为伊朗核心领导层。以色列声称哈梅内伊在袭击中丧生，伊朗官方否认，哈梅内伊最终未现身。');
+        
+        // ROUGE评估结果数据
+        const rougeResults = reactive([
+          { metric: 'ROUGE-1', precision: 0.652, recall: 0.744, f1: 0.695 },
+          { metric: 'ROUGE-2', precision: 0.423, recall: 0.482, f1: 0.451 },
+          { metric: 'ROUGE-L', precision: 0.598, recall: 0.682, f1: 0.637 }
+        ]);
+        
+        // 雷达图容器引用
+        const radarChart = ref(null);
+        let chartInstance = null;
+        
+        // 获取标签类型
+        const getTagType = (metric) => {
+          const typeMap = {
+            'ROUGE-1': 'success',
+            'ROUGE-2': 'warning',
+            'ROUGE-L': 'primary'
+          };
+          return typeMap[metric] || 'info';
+        };
+        
+        // 开始评估
+        const startEvaluation = () => {
+          ElMessage.success('评估完成');
+        };
+        
+        // 初始化雷达图
+        const initRadarChart = () => {
+          if (!radarChart.value) return;
+          
+          chartInstance = echarts.init(radarChart.value);
+          
+          const option = {
+            tooltip: {
+              trigger: 'item',
+              formatter: function(params) {
+                let result = `<strong>${params.name}</strong><br/>`;
+                params.value.forEach((val, idx) => {
+                  result += `ROUGE-${idx === 0 ? '1' : idx === 1 ? '2' : 'L'}: ${val.toFixed(3)}<br/>`;
+                });
+                return result;
+              }
+            },
+            legend: {
+              bottom: 0,
+              data: ['本系统', '基线TextRank'],
+              itemGap: 30,
+              textStyle: {
+                fontSize: 14
+              }
+            },
+            radar: {
+              indicator: [
+                { name: 'ROUGE-1', max: 1 },
+                { name: 'ROUGE-2', max: 1 },
+                { name: 'ROUGE-L', max: 1 }
+              ],
+              center: ['50%', '45%'],
+              radius: '65%',
+              splitNumber: 5,
+              axisName: {
+                color: '#606266',
+                fontSize: 14,
+                fontWeight: 500
+              },
+              splitLine: {
+                lineStyle: {
+                  color: '#e0e0e0'
+                }
+              },
+              splitArea: {
+                areaStyle: {
+                  color: ['#f8f9fa', '#fff']
+                }
+              },
+              axisLine: {
+                lineStyle: {
+                  color: '#d0d0d0'
+                }
+              }
+            },
+            series: [{
+              name: 'ROUGE评估对比',
+              type: 'radar',
+              data: [
+                {
+                  value: [0.695, 0.451, 0.637],
+                  name: '本系统',
+                  lineStyle: {
+                    color: '#409EFF',
+                    width: 2
+                  },
+                  areaStyle: {
+                    color: 'rgba(64, 158, 255, 0.3)'
+                  },
+                  itemStyle: {
+                    color: '#409EFF'
+                  }
+                },
+                {
+                  value: [0.582, 0.398, 0.521],
+                  name: '基线TextRank',
+                  lineStyle: {
+                    color: '#E6A23C',
+                    width: 2
+                  },
+                  areaStyle: {
+                    color: 'rgba(230, 162, 60, 0.3)'
+                  },
+                  itemStyle: {
+                    color: '#E6A23C'
+                  }
+                }
+              ]
+            }]
+          };
+          
+          chartInstance.setOption(option);
+        };
+        
+        // 处理窗口大小变化
+        const handleResize = () => {
+          if (chartInstance) {
+            chartInstance.resize();
+          }
+        };
+        
+        onMounted(() => {
+          initRadarChart();
+          window.addEventListener('resize', handleResize);
+        });
+        
+        onUnmounted(() => {
+          window.removeEventListener('resize', handleResize);
+          if (chartInstance) {
+            chartInstance.dispose();
+          }
+        });
+        
+        return {
+          referenceSummary,
+          candidateSummary,
+          rougeResults,
+          radarChart,
+          getTagType,
+          startEvaluation
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

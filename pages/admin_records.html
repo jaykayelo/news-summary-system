@@ -1,0 +1,742 @@
+<!-- 页面名称: 管理员-摘要记录管理页 | 用途: 管理用户生成的摘要记录 | 路由: /admin/records -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>摘要记录管理 | 新闻摘要系统</title>
+  <!-- CDN引入 -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+  <script src="https://unpkg.com/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+      background-color: #f0f2f5;
+    }
+    
+    /* 左侧固定侧边栏 */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 200px;
+      height: 100vh;
+      background-color: #304156;
+      z-index: 100;
+    }
+    
+    .sidebar-header {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .sidebar-menu {
+      border-right: none;
+    }
+    
+    .sidebar-menu .el-menu-item {
+      height: 50px;
+      line-height: 50px;
+    }
+    
+    .sidebar-menu .el-menu-item:hover {
+      background-color: #263445 !important;
+    }
+    
+    .sidebar-menu .el-menu-item.is-active {
+      background-color: #1890ff !important;
+    }
+    
+    /* 右侧内容区 */
+    .main-content {
+      margin-left: 200px;
+      padding: 24px;
+      min-height: 100vh;
+    }
+    
+    /* 面包屑 */
+    .breadcrumb-wrapper {
+      margin-bottom: 20px;
+    }
+    
+    /* 筛选栏卡片 */
+    .filter-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .filter-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .filter-item .label {
+      color: #606266;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    
+    /* 数据表格卡片 */
+    .table-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    
+    .table-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+    }
+    
+    /* 摘要内容预览 */
+    .summary-preview {
+      color: #606266;
+      max-width: 300px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    /* 新闻标题 */
+    .news-title {
+      color: #303133;
+      font-weight: 500;
+      max-width: 250px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    /* 操作按钮 */
+    .action-btns {
+      display: flex;
+      gap: 8px;
+    }
+    
+    /* 分页 */
+    .pagination-wrapper {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+    
+    /* 详情弹窗内容 */
+    .detail-content {
+      max-height: 500px;
+      overflow-y: auto;
+      line-height: 1.8;
+      color: #303133;
+    }
+    
+    .detail-section {
+      margin-bottom: 20px;
+    }
+    
+    .detail-label {
+      font-weight: 600;
+      color: #606266;
+      margin-bottom: 8px;
+    }
+    
+    .detail-text {
+      background: #f5f7fa;
+      padding: 12px;
+      border-radius: 4px;
+      line-height: 1.6;
+    }
+    
+    /* 统计卡片 */
+    .stats-row {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .stat-card {
+      flex: 1;
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .stat-label {
+      color: #909399;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    
+    .stat-value {
+      font-size: 28px;
+      font-weight: bold;
+    }
+    
+    .stat-value.primary { color: #409eff; }
+    .stat-value.success { color: #67c23a; }
+    .stat-value.warning { color: #e6a23c; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 左侧固定侧边栏 -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <el-icon style="margin-right: 8px;"><setting /></el-icon>
+        管理后台
+      </div>
+      <el-menu
+        class="sidebar-menu"
+        background-color="#304156"
+        text-color="#bfcbd9"
+        active-text-color="#fff"
+        :default-active="activeMenu"
+        @select="handleMenuSelect"
+      >
+        <el-menu-item index="users">
+          <i class="el-icon-user"></i>
+          <span>用户管理</span>
+        </el-menu-item>
+        <el-menu-item index="news">
+          <i class="el-icon-document"></i>
+          <span>新闻数据管理</span>
+        </el-menu-item>
+        <el-menu-item index="records">
+          <i class="el-icon-document-checked"></i>
+          <span>摘要记录管理</span>
+        </el-menu-item>
+        <el-menu-item index="ratings">
+          <i class="el-icon-star-on"></i>
+          <span>评分统计</span>
+        </el-menu-item>
+        <el-menu-item index="stopwords">
+          <i class="el-icon-folder"></i>
+          <span>停用词管理</span>
+        </el-menu-item>
+        <el-menu-item index="announcement">
+          <i class="el-icon-bell"></i>
+          <span>系统公告</span>
+        </el-menu-item>
+        <el-menu-item index="logout">
+          <i class="el-icon-switch-button"></i>
+          <span>退出登录</span>
+        </el-menu-item>
+      </el-menu>
+    </div>
+    
+    <!-- 右侧内容区 -->
+    <div class="main-content">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-wrapper">
+        <el-breadcrumb separator=">">
+          <el-breadcrumb-item :to="{ path: '/admin/dashboard' }">首页</el-breadcrumb-item>
+          <el-breadcrumb-item>摘要记录管理</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+      
+      <!-- 统计卡片 -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">总记录数</div>
+          <div class="stat-value primary">{{ total }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">今日生成</div>
+          <div class="stat-value success">{{ todayCount }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">平均摘要长度</div>
+          <div class="stat-value warning">{{ avgLength }}字</div>
+        </div>
+      </div>
+      
+      <!-- 筛选栏 -->
+      <div class="filter-card">
+        <div class="filter-row">
+          <div class="filter-item">
+            <span class="label">新闻标题：</span>
+            <el-input
+              v-model="filterForm.keyword"
+              placeholder="请输入新闻标题关键词"
+              clearable
+              style="width: 220px"
+            />
+          </div>
+          <div class="filter-item">
+            <span class="label">生成用户：</span>
+            <el-select
+              v-model="filterForm.userId"
+              placeholder="请选择用户"
+              clearable
+              style="width: 150px"
+            >
+              <el-option
+                v-for="user in userOptions"
+                :key="user.id"
+                :label="user.username"
+                :value="user.id"
+              />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <span class="label">生成时间：</span>
+            <el-date-picker
+              v-model="filterForm.dateRange"
+              type="daterange"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              style="width: 260px"
+            />
+          </div>
+          <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
+          <el-button @click="handleReset">重置</el-button>
+        </div>
+      </div>
+      
+      <!-- 数据表格 -->
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title">摘要记录列表</span>
+          <el-button type="danger" :icon="Delete" @click="handleBatchDelete" :disabled="selectedRows.length === 0">
+            批量删除
+          </el-button>
+        </div>
+        
+        <el-table
+          :data="tableData"
+          stripe
+          height="550"
+          highlight-current-row
+          @selection-change="handleSelectionChange"
+          v-loading="loading"
+        >
+          <el-table-column type="selection" width="55"></el-table-column>
+          <el-table-column prop="id" label="记录ID" width="100"></el-table-column>
+          <el-table-column label="新闻标题" min-width="200">
+            <template #default="scope">
+              <span class="news-title" :title="scope.row.newsTitle">{{ scope.row.newsTitle }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="摘要预览" min-width="280">
+            <template #default="scope">
+              <span class="summary-preview" :title="scope.row.summary">{{ scope.row.summary }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="wordCount" label="摘要字数" width="100" align="center"></el-table-column>
+          <el-table-column prop="compressRatio" label="压缩比" width="100" align="center">
+            <template #default="scope">
+              <el-tag size="small" type="info">{{ scope.row.compressRatio }}%</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="username" label="生成用户" width="120"></el-table-column>
+          <el-table-column prop="createTime" label="生成时间" width="160"></el-table-column>
+          <el-table-column label="操作" width="150" fixed="right">
+            <template #default="scope">
+              <div class="action-btns">
+                <el-button type="primary" size="small" :icon="View" @click="handleViewDetail(scope.row)">
+                  查看
+                </el-button>
+                <el-button type="danger" size="small" :icon="Delete" @click="handleDelete(scope.row)">
+                  删除
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+        
+        <!-- 分页 -->
+        <div class="pagination-wrapper">
+          <el-pagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
+            :total="total"
+            @size-change="handleSizeChange"
+            @current-change="handleCurrentChange"
+          ></el-pagination>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 详情弹窗 -->
+    <el-dialog
+      v-model="detailDialogVisible"
+      title="摘要详情"
+      width="700px"
+      destroy-on-close
+    >
+      <div class="detail-content" v-if="currentRecord">
+        <div class="detail-section">
+          <div class="detail-label">新闻标题</div>
+          <div class="detail-text">{{ currentRecord.newsTitle }}</div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-label">新闻原文</div>
+          <div class="detail-text">{{ currentRecord.newsContent }}</div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-label">生成摘要</div>
+          <div class="detail-text" style="background: #e6f7ff; border-left: 4px solid #1890ff;">
+            {{ currentRecord.summary }}
+          </div>
+        </div>
+        <div class="detail-section">
+          <el-row :gutter="20">
+            <el-col :span="8">
+              <div class="detail-label">摘要字数</div>
+              <div class="detail-text">{{ currentRecord.wordCount }} 字</div>
+            </el-col>
+            <el-col :span="8">
+              <div class="detail-label">原文字数</div>
+              <div class="detail-text">{{ currentRecord.originalWordCount }} 字</div>
+            </el-col>
+            <el-col :span="8">
+              <div class="detail-label">压缩比例</div>
+              <div class="detail-text">{{ currentRecord.compressRatio }}%</div>
+            </el-col>
+          </el-row>
+        </div>
+        <div class="detail-section">
+          <div class="detail-label">生成信息</div>
+          <div class="detail-text">
+            生成用户：{{ currentRecord.username }} | 生成时间：{{ currentRecord.createTime }}
+          </div>
+        </div>
+      </div>
+    </el-dialog>
+  </div>
+  
+  <script>
+    const { createApp, ref, reactive, computed, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { Setting, Search, Delete, View } = ElementPlusIconsVue;
+    
+    createApp({
+      components: {
+        Setting, Search, Delete, View
+      },
+      setup() {
+        // 当前选中菜单
+        const activeMenu = ref('records');
+        
+        // 加载状态
+        const loading = ref(false);
+        
+        // 筛选表单
+        const filterForm = reactive({
+          keyword: '',
+          userId: '',
+          dateRange: []
+        });
+        
+        // 用户选项
+        const userOptions = ref([
+          { id: 1001, username: 'admin' },
+          { id: 1002, username: 'zhangsan' },
+          { id: 1003, username: 'lisi' },
+          { id: 1004, username: 'wangwu' },
+          { id: 1005, username: 'zhaoliu' }
+        ]);
+        
+        // 选中的行
+        const selectedRows = ref([]);
+        
+        // 分页相关
+        const currentPage = ref(1);
+        const pageSize = ref(10);
+        const total = ref(156);
+        
+        // 今日记录数
+        const todayCount = ref(23);
+        
+        // 平均摘要长度
+        const avgLength = ref(158);
+        
+        // 详情弹窗
+        const detailDialogVisible = ref(false);
+        const currentRecord = ref(null);
+        
+        // 表格数据
+        const tableData = ref([
+          {
+            id: 20001,
+            newsTitle: '人工智能技术在医疗领域的创新应用与未来展望',
+            newsContent: '近年来，人工智能技术在医疗健康领域的应用日益广泛。从疾病诊断到治疗方案制定，从药物研发到健康管理，AI正在重塑医疗行业的各个环节。医疗影像识别技术可以帮助医生更准确地检测肿瘤等疾病，自然语言处理技术则能辅助分析病历数据，提高诊疗效率。未来，随着技术的不断进步，人工智能将在个性化治疗、远程医疗等领域发挥更大作用。',
+            summary: '人工智能技术正在医疗领域发挥重要作用，包括疾病诊断、治疗方案制定、药物研发等。医疗影像识别和自然语言处理技术提高了诊疗效率，未来将在个性化治疗和远程医疗方面有更大发展。',
+            wordCount: 98,
+            originalWordCount: 186,
+            compressRatio: 52.7,
+            username: 'zhangsan',
+            createTime: '2024-02-20 14:30:25'
+          },
+          {
+            id: 20002,
+            newsTitle: '全球气候变化峰会召开，各国达成新的减排协议',
+            newsContent: '在经过多轮谈判后，与会各国代表终于就气候变化问题达成了新的共识。根据协议，发达国家将在2030年前将碳排放减少35%，发展中国家则获得更多技术和资金支持。专家表示，这是一个重要突破，但要真正实现目标仍需全球共同努力。',
+            summary: '各国就气候变化达成新协议，发达国家承诺2030年前减排34%碳排放，发展中国家获技术和资金支持。专家认为这是重要突破，但需全球共同努力实现目标。',
+            wordCount: 72,
+            originalWordCount: 142,
+            compressRatio: 50.7,
+            username: 'lisi',
+            createTime: '2024-02-20 11:15:38'
+          },
+          {
+            id: 20003,
+            newsTitle: '国内首条高速铁路开通运营，北京上海通勤缩短至4小时',
+            newsContent: '昨日，国内首条设计时速350公里的高速铁路正式开通运营。这条连接北京和上海的大势干线路全长1318公里，将两地通勤时间从以往的5小时缩短至4小时以内。高铁采用了最新的智能驾驶技术和节能系统，列车运行更加平稳安全。专家表示，这将进一步促进城市群一体化发展。',
+            summary: '国内首条时速350公里高铁正式开通，北京至上海通勤缩短至4小时。高铁采用智能驾驶和节能技术，将促进城市群一体化发展。',
+            wordCount: 65,
+            originalWordCount: 152,
+            compressRatio: 42.8,
+            username: 'wangwu',
+            createTime: '2024-02-19 16:45:12'
+          },
+          {
+            id: 20004,
+            newsTitle: '新型能源汽车销量持续增长，市场占有率突破20%',
+            newsContent: '据中汽协数据显示，今年上半年新能源汽车销量同比增长35%，市场占有率首次突破20%。纯电动车型成为增长主力，插电式混合动力车型也保持稳定增长。专家分析认为，随着充电设施完善和技术成本下降，新能源汽车市场将继续扩大。各大车企也在加快布局，推出更多竞争力产品。',
+            summary: '新能源汽车上半年销量同比增长35%，市场占有率突破20%。纯电动车型是增长主力，充电设施完善和成本下降将推动市场继续扩大。',
+            wordCount: 68,
+            originalWordCount: 148,
+            compressRatio: 45.9,
+            username: 'admin',
+            createTime: '2024-02-19 10:22:55'
+          },
+          {
+            id: 20005,
+            newsTitle: '教育部发布新规，进一步减轻中小学生课业负担',
+            newsContent: '教育部昨日发布《关于进一步减轻中小学生课业负担的意见》，明确要求控制作业总量和时长，严禁给学生按成绩排座位，保障学生课间休息和睡眠时间。文件还提出要推进学校延时服务，丰富校园课后活动。家长和学生纷纷表示欢迎，期待政策落地实施后的实际效果。',
+            summary: '教育部发布新规减轻中小学生课业负担，包括控制作业量、禁止成绩排座位、保障休息睡眠时间等措施，同时推进延时服务和课后活动。',
+            wordCount: 76,
+            originalWordCount: 159,
+            compressRatio: 47.8,
+            username: 'zhaoliu',
+            createTime: '2024-02-18 15:38:47'
+          },
+          {
+            id: 20006,
+            newsTitle: '发现最早人类到达北美的证据，改写移民历史',
+            newsContent: '考古团队在北美发现了新的证据，表明人类可能在3万年前就已到达这片大陆。通过对石器和骨骼遗留物的分析，科学家推断这些早期移民可能是从北方超过白令海峡来到达的。这一发现比之前认为的时间提前了约1.5万年，将重新改写人类迁徙的历史。相关研究已发表在权威期刊《自然》上。',
+            summary: '考古团队在北美发现人类3万年前到达的证据，通过石器和骨骼分析推断移民可能从白令海峡迁徙而来。这一发现比原认定时间提前1.5万年，将改写人类迁徙历史。',
+            wordCount: 95,
+            originalWordCount: 188,
+            compressRatio: 50.5,
+            username: 'zhangsan',
+            createTime: '2024-02-18 09:12:33'
+          },
+          {
+            id: 20007,
+            newsTitle: '全球首个商用5G独立网络建成，物联网时代来临',
+            newsContent: '某通信巨头昨宣布成功搭建全球首个商用5G独立网络，专门服务于物联网设备。与公共5G网络不同，该网络采用稀疏技术和边缘计算，能为海量物联网设备提供低延迟、高可靠的连接。专家表示，这标志着5G从消费级应用向工业级应用的重要转折。预计未来5年内，工业物联网将迎来爆发式增长。',
+            summary: '全球首个商用5G独立网络建成，采用稀疏技术和边缘计算服务物联网设备。这标志着5G从消费级向工业级应用转变，工业物联网将在未来5年爆发增长。',
+            wordCount: 82,
+            originalWordCount: 169,
+            compressRatio: 48.5,
+            username: 'lisi',
+            createTime: '2024-02-17 17:05:19'
+          },
+          {
+            id: 20008,
+            newsTitle: '国际航联协调飞机事故，航空安全引关注',
+            newsContent: '昨日发生的一起国际航班事故引发广泛关注。一架从东亚飞往北美的客机在飞行途中遭遇严重气流，造成多名乘客和机组人员受伤。国际航联已启动调查程序，将全面评估事故原因。专家提醒，夏季是气流高发季，航空公司应加强对飞行员的培训，并完善应急预案。此外，乘客在飞行中应始终系好安全带。',
+            summary: '东亚至北美航班遭遇严重气流致多人受伤，国际航联启动调查。专家提醒夏季气流高发，航空公司应加强培训和应急预案，乘客须始终系好安全带。',
+            wordCount: 79,
+            originalWordCount: 175,
+            compressRatio: 45.1,
+            username: 'wangwu',
+            createTime: '2024-02-17 08:45:22'
+          },
+          {
+            id: 20009,
+            newsTitle: '新研究：适度饮酒或能降低心血管疾病风险',
+            newsContent: '一项涉及10万人、历时10年的追踪研究表明，适度饮用红酒（每天一杯）可能有助于降低心血管疾病风险。研究人员认为，红酒中的多酚类物质具有抗氧化作用。但专家强调，饮酒仍需谨慎，过量饮酒会导致多种健康问题。研究结果只适用于特定人群，建议公众在医生指导下合理饮酒。',
+            summary: '十年追踪研究显示适度饮用红酒（每日一杯）可能降低心血管疾病风险，因红酒多酚类物质具抗氧化作用。但专家强调饮酒需谨慎，过量会导致健康问题。',
+            wordCount: 85,
+            originalWordCount: 178,
+            compressRatio: 47.8,
+            username: 'admin',
+            createTime: '2024-02-16 14:28:36'
+          },
+          {
+            id: 20010,
+            newsTitle: '城市智能管理平台上线，提升城市运行效率',
+            newsContent: '某大型城市昨日正式上线智能管理平台，整合交通、环保、公共安全等多个部门数据。平台采用大数据分析和人工智能技术，可实时监测城市运行状况并预测潜在问题。上线首日，平台就成功预警了一起交通拥堵事件，并协调相关部门快速处理。市民可通过手机APP反馈问题，参与城市管理。',
+            summary: '某大型城市上线智能管理平台，整合多部门数据并采用AI技术实时监测和预测问题。平台首日即预警交通拥堵事件，市民可通过APP参与管理。',
+            wordCount: 78,
+            originalWordCount: 176,
+            compressRatio: 44.3,
+            username: 'zhaoliu',
+            createTime: '2024-02-16 09:15:42'
+          }
+        ]);
+        
+        // 菜单选择
+        const handleMenuSelect = (index) => {
+          if (index === 'logout') {
+            ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+              confirmButtonText: '确定',
+              cancelButtonText: '取消',
+              type: 'warning'
+            }).then(() => {
+              localStorage.removeItem('admin_token');
+              localStorage.removeItem('admin_name');
+              ElMessage.success('已退出登录');
+              setTimeout(() => { location.href = 'admin_login.html'; }, 800);
+            }).catch(() => {});
+          } else {
+            const menuRoutes = {
+              users: 'admin_users.html',
+              news: 'admin_news.html',
+              records: 'admin_records.html',
+              ratings: 'admin_ratings.html',
+              stopwords: 'admin_stopwords.html',
+              announcement: 'admin_announcement.html'
+            };
+            if (menuRoutes[index] && index !== 'records') {
+              window.location.href = menuRoutes[index];
+            }
+          }
+        };
+        
+        // 搜索
+        const handleSearch = () => {
+          loading.value = true;
+          setTimeout(() => {
+            loading.value = false;
+            ElMessage.success('查询成功');
+          }, 500);
+        };
+        
+        // 重置
+        const handleReset = () => {
+          filterForm.keyword = '';
+          filterForm.userId = '';
+          filterForm.dateRange = [];
+          ElMessage.info('已重置筛选条件');
+        };
+        
+        // 选择变化
+        const handleSelectionChange = (selection) => {
+          selectedRows.value = selection;
+        };
+        
+        // 查看详情
+        const handleViewDetail = (row) => {
+          currentRecord.value = row;
+          detailDialogVisible.value = true;
+        };
+        
+        // 删除
+        const handleDelete = (row) => {
+          ElMessageBox.confirm(`确定要删除该记录吗？`, '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            const index = tableData.value.findIndex(item => item.id === row.id);
+            if (index > -1) {
+              tableData.value.splice(index, 1);
+              total.value--;
+            }
+            ElMessage.success('删除成功');
+          }).catch(() => {});
+        };
+        
+        // 批量删除
+        const handleBatchDelete = () => {
+          ElMessageBox.confirm(`确定要删除选中的 ${selectedRows.value.length} 条记录吗？`, '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            const ids = selectedRows.value.map(row => row.id);
+            tableData.value = tableData.value.filter(item => !ids.includes(item.id));
+            total.value -= ids.length;
+            selectedRows.value = [];
+            ElMessage.success('批量删除成功');
+          }).catch(() => {});
+        };
+        
+        // 分页大小变化
+        const handleSizeChange = (val) => {
+          pageSize.value = val;
+          currentPage.value = 1;
+        };
+        
+        // 页码变化
+        const handleCurrentChange = (val) => {
+          currentPage.value = val;
+        };
+        
+        onMounted(() => {
+          ElMessage.success('摘要记录管理页面加载完成');
+        });
+        
+        return {
+          activeMenu,
+          loading,
+          filterForm,
+          userOptions,
+          selectedRows,
+          currentPage,
+          pageSize,
+          total,
+          todayCount,
+          avgLength,
+          detailDialogVisible,
+          currentRecord,
+          tableData,
+          Search,
+          Delete,
+          View,
+          handleMenuSelect,
+          handleSearch,
+          handleReset,
+          handleSelectionChange,
+          handleViewDetail,
+          handleDelete,
+          handleBatchDelete,
+          handleSizeChange,
+          handleCurrentChange
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

@@ -1,0 +1,470 @@
+<!-- 页面名称: 管理员-停用词管理页 | 用途: 管理系统停用词库 | 路由: /admin/stopwords -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>停用词管理 | 新闻摘要系统</title>
+  <!-- CDN引入 -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+  <script src="https://unpkg.com/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+      background-color: #F0F2F5;
+    }
+    
+    /* 左侧固定侧边栏 */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 200px;
+      height: 100vh;
+      background-color: #304156;
+      z-index: 100;
+    }
+    
+    .sidebar-header {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .sidebar-menu {
+      border-right: none;
+    }
+    
+    .sidebar-menu .el-menu-item {
+      height: 50px;
+      line-height: 50px;
+    }
+    
+    .sidebar-menu .el-menu-item:hover {
+      background-color: #263445 !important;
+    }
+    
+    .sidebar-menu .el-menu-item.is-active {
+      background-color: #1890ff !important;
+    }
+    
+    /* 右侧内容区 */
+    .main-content {
+      margin-left: 200px;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    
+    /* 面包屑 */
+    .breadcrumb-wrapper {
+      margin-bottom: 20px;
+    }
+    
+    /* 卡片样式 */
+    .content-card {
+      background: #fff;
+      border-radius: 4px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    
+    /* 上部操作区 */
+    .operation-area {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    
+    .operation-left {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    
+    .operation-right {
+      display: flex;
+      align-items: center;
+    }
+    
+    .statistic-item {
+      text-align: center;
+    }
+    
+    .statistic-item .el-statistic__number {
+      font-size: 28px;
+      color: #409EFF;
+    }
+    
+    /* 停用词列表 */
+    .stopwords-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 0;
+    }
+    
+    .stopword-tag {
+      background-color: #F5F7FA;
+      color: #606266;
+      border: 1px solid #DCDFE6;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+    
+    .stopword-tag:hover {
+      background-color: #EBEEF5;
+      border-color: #C0C4CC;
+    }
+    
+    /* 分页区域 */
+    .pagination-wrapper {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 16px;
+      border-top: 1px solid #EBEEF5;
+    }
+    
+    /* 对话框 */
+    .dialog-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 左侧固定侧边栏 -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <el-icon style="margin-right: 8px;"><setting /></el-icon>
+        管理后台
+      </div>
+      <el-menu
+        class="sidebar-menu"
+        background-color="#304156"
+        text-color="#bfcbd9"
+        active-text-color="#fff"
+        :default-active="activeMenu"
+        @select="handleMenuSelect"
+      >
+        <el-menu-item index="users">
+          <i class="el-icon-user"></i>
+          <span>用户管理</span>
+        </el-menu-item>
+        <el-menu-item index="news">
+          <i class="el-icon-document"></i>
+          <span>新闻数据管理</span>
+        </el-menu-item>
+        <el-menu-item index="records">
+          <i class="el-icon-document-checked"></i>
+          <span>摘要记录管理</span>
+        </el-menu-item>
+        <el-menu-item index="ratings">
+          <i class="el-icon-star-on"></i>
+          <span>评分统计</span>
+        </el-menu-item>
+        <el-menu-item index="stopwords">
+          <i class="el-icon-folder"></i>
+          <span>停用词管理</span>
+        </el-menu-item>
+        <el-menu-item index="announcement">
+          <i class="el-icon-bell"></i>
+          <span>系统公告</span>
+        </el-menu-item>
+        <el-menu-item index="logout">
+          <i class="el-icon-switch-button"></i>
+          <span>退出登录</span>
+        </el-menu-item>
+      </el-menu>
+    </div>
+
+    <!-- 右侧内容区 -->
+    <div class="main-content">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-wrapper">
+        <el-breadcrumb separator=">">
+          <el-breadcrumb-item :to="{ path: '/admin/dashboard' }">首页</el-breadcrumb-item>
+          <el-breadcrumb-item>停用词管理</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+
+      <!-- 上部操作区 -->
+      <div class="content-card">
+        <div class="operation-area">
+          <div class="operation-left">
+            <el-upload
+              action="#"
+              :auto-upload="false"
+              :show-file-list="false"
+              :on-change="handleFileChange"
+              accept=".txt,.csv"
+            >
+              <el-button type="success" icon="Upload">批量导入</el-button>
+            </el-upload>
+            <el-button type="primary" icon="Plus" @click="showAddDialog">添加停用词</el-button>
+          </div>
+          <div class="operation-right">
+            <el-statistic title="当前停用词总数" :value="totalCount" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 停用词列表 -->
+      <div class="content-card">
+        <h3 style="margin-bottom: 16px; font-size: 16px; color: #303133;">停用词列表</h3>
+        <div class="stopwords-container">
+          <el-tag
+            v-for="(word, index) in currentPageWords"
+            :key="index"
+            class="stopword-tag"
+            closable
+            @close="handleDelete(word)"
+          >
+            {{ word }}
+          </el-tag>
+        </div>
+        
+        <!-- 分页 -->
+        <div class="pagination-wrapper">
+          <el-pagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :total="totalCount"
+            :page-sizes="[50, 100, 200]"
+            layout="total, sizes, prev, pager, next, jumper"
+            @size-change="handleSizeChange"
+            @current-change="handlePageChange"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- 添加停用词对话框 -->
+    <el-dialog
+      v-model="addDialogVisible"
+      title="添加停用词"
+      width="400px"
+    >
+      <el-form :model="addForm" label-width="80px">
+        <el-form-item label="停用词">
+          <el-input 
+            v-model="addForm.word" 
+            placeholder="请输入停用词"
+            @keyup.enter="handleAdd"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="addDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="handleAdd">确定</el-button>
+        </div>
+      </template>
+    </el-dialog>
+  </div>
+
+  <script>
+    const { createApp, ref, reactive, computed, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+
+    // 注册Element Plus图标
+    const { UserFilled, Document, DocumentChecked, Collection, Bell, SwitchButton, Upload, Plus, Setting } = ElementPlusIconsVue;
+
+    createApp({
+      components: {
+        UserFilled,
+        Document,
+        DocumentChecked,
+        Collection,
+        Bell,
+        SwitchButton,
+        Upload,
+        Plus,
+        Setting
+      },
+      setup() {
+        // 当前选中菜单
+        const activeMenu = ref('stopwords');
+
+        // 菜单选择
+        const handleMenuSelect = (index) => {
+          if (index === 'logout') {
+            ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+              confirmButtonText: '确定',
+              cancelButtonText: '取消',
+              type: 'warning'
+            }).then(() => {
+              localStorage.removeItem('admin_token');
+              localStorage.removeItem('admin_name');
+              ElMessage.success('已退出登录');
+              setTimeout(() => { location.href = 'admin_login.html'; }, 800);
+            }).catch(() => {});
+          } else {
+            const menuRoutes = {
+              users: 'admin_users.html',
+              news: 'admin_news.html',
+              records: 'admin_records.html',
+              ratings: 'admin_ratings.html',
+              stopwords: 'admin_stopwords.html',
+              announcement: 'admin_announcement.html'
+            };
+            if (menuRoutes[index] && index !== 'stopwords') {
+              window.location.href = menuRoutes[index];
+            }
+          }
+        };
+
+        // 停用词列表（全部数据）
+        const allStopwords = ref([
+          '的', '了', '在', '是', '我', '有', '和', '就', '不', '人',
+          '都', '一', '一个', '上', '也', '很', '到', '说', '要', '去',
+          '你', '会', '着', '没有', '看', '好', '自己', '这', '那', '之',
+          '与', '及', '等', '可以', '为', '或', '但', '而', '因', '于',
+          '或', '被', '把', '给', '让', '向', '往', '从', '自', '打',
+          '比', '对', '关于', '由于', '根据', '按照', '通过', '随着', '作为', '为着',
+          '除了', '除开', '除去', '有关', '相关', '涉及', '至于', '就是', '即', '便',
+          '即使', '即便', '哪怕', '尽管', '不管', '无论', '不论', '不要', '不能', '不会',
+          '不可', '不得', '不必', '不用', '应该', '应当', '应', '该', '须', '必须',
+          '必要', '需要', '得', '需', '须得', '别', '不要', '毋', '勿', '莫',
+          '不', '没', '没有', '未', '无', '非', '勿', '别', '甭', '不必'
+        ]);
+
+        // 分页相关
+        const currentPage = ref(1);
+        const pageSize = ref(50);
+
+        // 计算总数量
+        const totalCount = computed(() => allStopwords.value.length);
+
+        // 当前页显示的停用词
+        const currentPageWords = computed(() => {
+          const start = (currentPage.value - 1) * pageSize.value;
+          const end = start + pageSize.value;
+          return allStopwords.value.slice(start, end);
+        });
+
+        // 添加对话框
+        const addDialogVisible = ref(false);
+        const addForm = reactive({
+          word: ''
+        });
+
+        // 显示添加对话框
+        const showAddDialog = () => {
+          addForm.word = '';
+          addDialogVisible.value = true;
+        };
+
+        // 添加停用词
+        const handleAdd = () => {
+          if (!addForm.word.trim()) {
+            ElMessage.warning('请输入停用词');
+            return;
+          }
+          if (allStopwords.value.includes(addForm.word.trim())) {
+            ElMessage.warning('该停用词已存在');
+            return;
+          }
+          allStopwords.value.unshift(addForm.word.trim());
+          addDialogVisible.value = false;
+          ElMessage.success('添加成功');
+        };
+
+        // 删除停用词
+        const handleDelete = (word) => {
+          ElMessageBox.confirm(
+            `确定要删除停用词 "${word}" 吗？`,
+            '确认删除',
+            {
+              confirmButtonText: '确定',
+              cancelButtonText: '取消',
+              type: 'warning'
+            }
+          ).then(() => {
+            const index = allStopwords.value.indexOf(word);
+            if (index > -1) {
+              allStopwords.value.splice(index, 1);
+              // 如果当前页没有数据了，回到上一页
+              const maxPage = Math.ceil(allStopwords.value.length / pageSize.value);
+              if (currentPage.value > maxPage && maxPage > 0) {
+                currentPage.value = maxPage;
+              }
+            }
+            ElMessage.success('删除成功');
+          }).catch(() => {});
+        };
+
+        // 批量导入
+        const handleFileChange = (file) => {
+          // 模拟文件导入
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const content = e.target.result;
+            const words = content.split(/[\n,，\s]+/).filter(w => w.trim());
+            let addedCount = 0;
+            words.forEach(word => {
+              if (!allStopwords.value.includes(word.trim())) {
+                allStopwords.value.push(word.trim());
+                addedCount++;
+              }
+            });
+            ElMessage.success(`导入成功，新增 ${addedCount} 个停用词`);
+          };
+          reader.readAsText(file.raw);
+        };
+
+        // 分页大小变化
+        const handleSizeChange = (val) => {
+          pageSize.value = val;
+          currentPage.value = 1;
+        };
+
+        // 页码变化
+        const handlePageChange = (val) => {
+          currentPage.value = val;
+        };
+
+
+
+        return {
+          activeMenu,
+          allStopwords,
+          currentPage,
+          pageSize,
+          totalCount,
+          currentPageWords,
+          addDialogVisible,
+          addForm,
+          showAddDialog,
+          handleAdd,
+          handleDelete,
+          handleFileChange,
+          handleSizeChange,
+          handlePageChange,
+          handleMenuSelect
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

@@ -1,0 +1,835 @@
+<!-- 页面名称: 管理员-系统公告管理页 | 用途: 管理系统公告和通知 | 路由: /admin/announcement -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统公告 | 新闻摘要系统</title>
+  <!-- CDN引入 -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+  <script src="https://unpkg.com/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+      background-color: #f0f2f5;
+    }
+    
+    /* 左侧固定侧边栏 */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 200px;
+      height: 100vh;
+      background-color: #304156;
+      z-index: 100;
+    }
+    
+    .sidebar-header {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .sidebar-menu {
+      border-right: none;
+    }
+    
+    .sidebar-menu .el-menu-item {
+      height: 50px;
+      line-height: 50px;
+    }
+    
+    .sidebar-menu .el-menu-item:hover {
+      background-color: #263445 !important;
+    }
+    
+    .sidebar-menu .el-menu-item.is-active {
+      background-color: #1890ff !important;
+    }
+    
+    /* 右侧内容区 */
+    .main-content {
+      margin-left: 200px;
+      padding: 24px;
+      min-height: 100vh;
+    }
+    
+    /* 面包屑 */
+    .breadcrumb-wrapper {
+      margin-bottom: 20px;
+    }
+    
+    /* 筛选栏卡片 */
+    .filter-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .filter-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .filter-item .label {
+      color: #606266;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    
+    /* 数据表格卡片 */
+    .table-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    
+    .table-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+    }
+    
+    /* 公告标题 */
+    .announcement-title {
+      color: #303133;
+      font-weight: 500;
+      max-width: 300px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    
+    .announcement-title:hover {
+      color: #409eff;
+    }
+    
+    /* 公告内容预览 */
+    .content-preview {
+      color: #606266;
+      max-width: 350px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    /* 置顶标识 */
+    .top-badge {
+      background-color: #f56c6c;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+    
+    /* 操作按钮 */
+    .action-btns {
+      display: flex;
+      gap: 8px;
+    }
+    
+    /* 分页 */
+    .pagination-wrapper {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+    
+    /* 弹窗内容 */
+    .dialog-content {
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    
+    /* 统计卡片 */
+    .stats-row {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .stat-card {
+      flex: 1;
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .stat-label {
+      color: #909399;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    
+    .stat-value {
+      font-size: 28px;
+      font-weight: bold;
+    }
+    
+    .stat-value.primary { color: #409eff; }
+    .stat-value.success { color: #67c23a; }
+    .stat-value.warning { color: #e6a23c; }
+    
+    /* 公告详情样式 */
+    .announcement-detail h3 {
+      margin-bottom: 16px;
+      color: #303133;
+    }
+    
+    .announcement-meta {
+      color: #909399;
+      font-size: 14px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #ebeef5;
+    }
+    
+    .announcement-body {
+      line-height: 1.8;
+      color: #606266;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 左侧固定侧边栏 -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <el-icon style="margin-right: 8px;"><setting /></el-icon>
+        管理后台
+      </div>
+      <el-menu
+        class="sidebar-menu"
+        background-color="#304156"
+        text-color="#bfcbd9"
+        active-text-color="#fff"
+        :default-active="activeMenu"
+        @select="handleMenuSelect"
+      >
+        <el-menu-item index="users">
+          <i class="el-icon-user"></i>
+          <span>用户管理</span>
+        </el-menu-item>
+        <el-menu-item index="news">
+          <i class="el-icon-document"></i>
+          <span>新闻数据管理</span>
+        </el-menu-item>
+        <el-menu-item index="records">
+          <i class="el-icon-document-checked"></i>
+          <span>摘要记录管理</span>
+        </el-menu-item>
+        <el-menu-item index="ratings">
+          <i class="el-icon-star-on"></i>
+          <span>评分统计</span>
+        </el-menu-item>
+        <el-menu-item index="stopwords">
+          <i class="el-icon-folder"></i>
+          <span>停用词管理</span>
+        </el-menu-item>
+        <el-menu-item index="announcement">
+          <i class="el-icon-bell"></i>
+          <span>系统公告</span>
+        </el-menu-item>
+        <el-menu-item index="logout">
+          <i class="el-icon-switch-button"></i>
+          <span>退出登录</span>
+        </el-menu-item>
+      </el-menu>
+    </div>
+    
+    <!-- 右侧内容区 -->
+    <div class="main-content">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-wrapper">
+        <el-breadcrumb separator=">">
+          <el-breadcrumb-item :to="{ path: '/admin/dashboard' }">首页</el-breadcrumb-item>
+          <el-breadcrumb-item>系统公告</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+      
+      <!-- 统计卡片 -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">公告总数</div>
+          <div class="stat-value primary">{{ total }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">置顶公告</div>
+          <div class="stat-value warning">{{ topCount }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">本月发布</div>
+          <div class="stat-value success">{{ monthCount }}</div>
+        </div>
+      </div>
+      
+      <!-- 筛选栏 -->
+      <div class="filter-card">
+        <div class="filter-row">
+          <div class="filter-item">
+            <span class="label">公告标题：</span>
+            <el-input
+              v-model="filterForm.keyword"
+              placeholder="请输入公告标题关键词"
+              clearable
+              style="width: 220px"
+            />
+          </div>
+          <div class="filter-item">
+            <span class="label">公告状态：</span>
+            <el-select
+              v-model="filterForm.status"
+              placeholder="请选择状态"
+              clearable
+              style="width: 150px"
+            >
+              <el-option label="全部" value="" />
+              <el-option label="已发布" value="published" />
+              <el-option label="草稿" value="draft" />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <span class="label">发布时间：</span>
+            <el-date-picker
+              v-model="filterForm.dateRange"
+              type="daterange"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              style="width: 260px"
+            />
+          </div>
+          <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
+          <el-button @click="handleReset">重置</el-button>
+        </div>
+      </div>
+      
+      <!-- 数据表格 -->
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title">公告列表</span>
+          <el-button type="primary" :icon="Plus" @click="handleAdd">
+            发布公告
+          </el-button>
+        </div>
+        
+        <el-table
+          :data="tableData"
+          stripe
+          height="520"
+          highlight-current-row
+          @selection-change="handleSelectionChange"
+          v-loading="loading"
+        >
+          <el-table-column type="selection" width="55"></el-table-column>
+          <el-table-column prop="id" label="公告ID" width="100"></el-table-column>
+          <el-table-column label="公告标题" min-width="280">
+            <template #default="scope">
+              <span 
+                class="announcement-title" 
+                :title="scope.row.title"
+                @click="handleViewDetail(scope.row)"
+              >
+                {{ scope.row.title }}
+                <span v-if="scope.row.isTop" class="top-badge">置顶</span>
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="内容预览" min-width="250">
+            <template #default="scope">
+              <span class="content-preview" :title="scope.row.content">{{ scope.row.content }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="author" label="发布人" width="120"></el-table-column>
+          <el-table-column prop="publishTime" label="发布时间" width="160"></el-table-column>
+          <el-table-column label="状态" width="100" align="center">
+            <template #default="scope">
+              <el-tag :type="scope.row.status === 'published' ? 'success' : 'info'" size="small">
+                {{ scope.row.status === 'published' ? '已发布' : '草稿' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="200" fixed="right">
+            <template #default="scope">
+              <div class="action-btns">
+                <el-button type="primary" size="small" :icon="Edit" @click="handleEdit(scope.row)">
+                  编辑
+                </el-button>
+                <el-button 
+                  :type="scope.row.isTop ? 'warning' : 'success'" 
+                  size="small" 
+                  @click="handleToggleTop(scope.row)"
+                >
+                  {{ scope.row.isTop ? '取消置顶' : '置顶' }}
+                </el-button>
+                <el-button type="danger" size="small" :icon="Delete" @click="handleDelete(scope.row)">
+                  删除
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+        
+        <!-- 分页 -->
+        <div class="pagination-wrapper">
+          <el-pagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
+            :total="total"
+            @size-change="handleSizeChange"
+            @current-change="handleCurrentChange"
+          ></el-pagination>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 新增/编辑公告弹窗 -->
+    <el-dialog
+      v-model="dialogVisible"
+      :title="isEdit ? '编辑公告' : '发布公告'"
+      width="700px"
+      destroy-on-close
+    >
+      <el-form :model="form" label-width="80px" :rules="rules" ref="formRef">
+        <el-form-item label="公告标题" prop="title">
+          <el-input v-model="form.title" placeholder="请输入公告标题" maxlength="100" show-word-limit />
+        </el-form-item>
+        <el-form-item label="公告内容" prop="content">
+          <el-input 
+            v-model="form.content" 
+            type="textarea" 
+            :rows="8"
+            placeholder="请输入公告内容"
+            maxlength="2000"
+            show-word-limit
+          />
+        </el-form-item>
+        <el-form-item label="置顶设置">
+          <el-switch v-model="form.isTop" active-text="置顶显示" />
+        </el-form-item>
+        <el-form-item label="发布状态">
+          <el-radio-group v-model="form.status">
+            <el-radio label="published">立即发布</el-radio>
+            <el-radio label="draft">保存为草稿</el-radio>
+          </el-radio-group>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSubmit">确定</el-button>
+      </template>
+    </el-dialog>
+    
+    <!-- 公告详情弹窗 -->
+    <el-dialog
+      v-model="detailDialogVisible"
+      title="公告详情"
+      width="700px"
+      destroy-on-close
+    >
+      <div class="announcement-detail" v-if="currentAnnouncement">
+        <h3>
+          {{ currentAnnouncement.title }}
+          <span v-if="currentAnnouncement.isTop" class="top-badge">置顶</span>
+        </h3>
+        <div class="announcement-meta">
+          <span>发布人：{{ currentAnnouncement.author }}</span>
+          <span style="margin: 0 16px;">|</span>
+          <span>发布时间：{{ currentAnnouncement.publishTime }}</span>
+          <span style="margin: 0 16px;">|</span>
+          <span>状态：{{ currentAnnouncement.status === 'published' ? '已发布' : '草稿' }}</span>
+        </div>
+        <div class="announcement-body">{{ currentAnnouncement.content }}</div>
+      </div>
+    </el-dialog>
+  </div>
+  
+  <script>
+    const { createApp, ref, reactive, computed, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { Setting, Search, Plus, Edit, Delete } = ElementPlusIconsVue;
+    
+    createApp({
+      components: {
+        Setting, Search, Plus, Edit, Delete
+      },
+      setup() {
+        // 当前选中菜单
+        const activeMenu = ref('announcement');
+        
+        // 加载状态
+        const loading = ref(false);
+        
+        // 筛选表单
+        const filterForm = reactive({
+          keyword: '',
+          status: '',
+          dateRange: []
+        });
+        
+        // 表单引用
+        const formRef = ref(null);
+        
+        // 弹窗相关
+        const dialogVisible = ref(false);
+        const isEdit = ref(false);
+        const form = reactive({
+          id: null,
+          title: '',
+          content: '',
+          isTop: false,
+          status: 'published'
+        });
+        
+        // 表单验证规则
+        const rules = {
+          title: [
+            { required: true, message: '请输入公告标题', trigger: 'blur' },
+            { min: 2, max: 100, message: '标题长度在2-100个字符之间', trigger: 'blur' }
+          ],
+          content: [
+            { required: true, message: '请输入公告内容', trigger: 'blur' },
+            { min: 10, message: '公告内容至少10个字符', trigger: 'blur' }
+          ]
+        };
+        
+        // 详情弹窗
+        const detailDialogVisible = ref(false);
+        const currentAnnouncement = ref(null);
+        
+        // 分页相关
+        const currentPage = ref(1);
+        const pageSize = ref(10);
+        const total = ref(12);
+        
+        // 置顶公告数
+        const topCount = computed(() => {
+          return tableData.value.filter(item => item.isTop).length;
+        });
+        
+        // 本月发布数
+        const monthCount = ref(5);
+        
+        // 选中的行
+        const selectedRows = ref([]);
+        
+        // 表格数据
+        const tableData = ref([
+          {
+            id: 3001,
+            title: '关于系统升级维护的通知',
+            content: '为了提供更优质的服务，我们将于本周六凌晨2:00-6:00进行系统升级维护。维护期间系统可能无法正常访问，请提前做好相关准备。给您带来的不便，敬请谅解。如有紧急需求，请联系客服人员。',
+            author: '系统管理员',
+            publishTime: '2024-02-20 10:30:00',
+            status: 'published',
+            isTop: true
+          },
+          {
+            id: 3002,
+            title: '新闻摘要功能使用指南',
+            content: '本文详细介绍了如何使用新闻摘要功能，包括文本输入要求、摘要长度设置、关键词提取等功能的操作说明。新用户建议先阅读本指南，以便更好地使用系统功能。如有疑问，可在反馈中心留言。',
+            author: '产品经理',
+            publishTime: '2024-02-19 15:20:00',
+            status: 'published',
+            isTop: true
+          },
+          {
+            id: 3003,
+            title: '停用词库更新公告',
+            content: '我们已更新了系统停用词库，新增了1000多个常用停用词，可以更好地过滤无关词汇，提高摘要质量。本次更新已自动应用到所有用户的摘要生成中，无需手动操作。',
+            author: '技术团队',
+            publishTime: '2024-02-18 09:00:00',
+            status: 'published',
+            isTop: false
+          },
+          {
+            id: 3004,
+            title: '用户积分系统上线通知',
+            content: '全新的用户积分系统已正式上线！用户每日登录、生成摘要、分享内容等行为均可获得积分奖励。积分可用于兑换高级功能使用权或参与平台活动。详细规则请查看积分中心页面。',
+            author: '运营团队',
+            publishTime: '2024-02-17 14:45:00',
+            status: 'published',
+            isTop: false
+          },
+          {
+            id: 3005,
+            title: '春节期间客服时间安排',
+            content: '春节假期期间，我们的客服团队将照常为您服务，但服务时间调整为每日9:00-18:00。紧急问题可通过在线工单提交，我们会尽快处理。祝大家新春快乐，万事如意！',
+            author: '客服中心',
+            publishTime: '2024-02-08 11:00:00',
+            status: 'published',
+            isTop: false
+          },
+          {
+            id: 3006,
+            title: 'API接口文档更新说明',
+            content: 'API接口文档已更新至v2.0版本，新增批量处理接口和回调功能。旧版接口将继续兼容3个月，请开发者尽快迁移至新版接口。详细文档请在开发者中心查看。',
+            author: '技术团队',
+            publishTime: '2024-02-05 16:30:00',
+            status: 'published',
+            isTop: false
+          },
+          {
+            id: 3007,
+            title: '系统安全升级完成公告',
+            content: '我们已完成系统安全升级，加强了数据加密传输和用户隐私保护。所有用户数据均采用AES-256加密存储，请放心使用。同时建议用户定期修改密码，提高账户安全性。',
+            author: '安全团队',
+            publishTime: '2024-02-01 10:00:00',
+            status: 'published',
+            isTop: false
+          },
+          {
+            id: 3008,
+            title: '新功能预告：多语言摘要支持',
+            content: '我们即将推出多语言摘要功能，支持中英文混合文本的自动识别和摘要生成。该功能预计在下月上线，敬请期待！如有特殊语言需求，欢迎在反馈中告诉我们。',
+            author: '产品经理',
+            publishTime: '2024-01-28 09:30:00',
+            status: 'draft',
+            isTop: false
+          },
+          {
+            id: 3009,
+            title: '用户反馈处理进度报告',
+            content: '感谢各位用户的宝贵反馈！上月我们共收到用户反馈128条，其中bug报告32条已全部修复，功能建议86条已有10条纳入开发计划。您的建议是我们进步的动力，欢迎继续反馈。',
+            author: '产品运营',
+            publishTime: '2024-01-25 14:00:00',
+            status: 'published',
+            isTop: false
+          },
+          {
+            id: 3010,
+            title: '关于限制批量注册的公告',
+            content: '为维护平台秩序，我们已对注册机制进行优化，同一IP每日最多注册3个账号。此举旨在防止恶意注册和垃圾信息传播，保障正常用户的权益。如有正当需求需要批量注册，请联系商务合作。',
+            author: '系统管理员',
+            publishTime: '2024-01-20 11:20:00',
+            status: 'published',
+            isTop: false
+          }
+        ]);
+        
+        // 菜单选择
+        const handleMenuSelect = (index) => {
+          if (index === 'logout') {
+            ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+              confirmButtonText: '确定',
+              cancelButtonText: '取消',
+              type: 'warning'
+            }).then(() => {
+              localStorage.removeItem('admin_token');
+              localStorage.removeItem('admin_name');
+              ElMessage.success('已退出登录');
+              setTimeout(() => { location.href = 'admin_login.html'; }, 800);
+            }).catch(() => {});
+          } else {
+            const menuRoutes = {
+              users: 'admin_users.html',
+              news: 'admin_news.html',
+              records: 'admin_records.html',
+              ratings: 'admin_ratings.html',
+              stopwords: 'admin_stopwords.html',
+              announcement: 'admin_announcement.html'
+            };
+            if (menuRoutes[index] && index !== 'announcement') {
+              window.location.href = menuRoutes[index];
+            }
+          }
+        };
+        
+        // 搜索
+        const handleSearch = () => {
+          loading.value = true;
+          setTimeout(() => {
+            loading.value = false;
+            ElMessage.success('查询成功');
+          }, 500);
+        };
+        
+        // 重置
+        const handleReset = () => {
+          filterForm.keyword = '';
+          filterForm.status = '';
+          filterForm.dateRange = [];
+          ElMessage.info('已重置筛选条件');
+        };
+        
+        // 选择变化
+        const handleSelectionChange = (selection) => {
+          selectedRows.value = selection;
+        };
+        
+        // 新增公告
+        const handleAdd = () => {
+          isEdit.value = false;
+          form.id = null;
+          form.title = '';
+          form.content = '';
+          form.isTop = false;
+          form.status = 'published';
+          dialogVisible.value = true;
+        };
+        
+        // 编辑公告
+        const handleEdit = (row) => {
+          isEdit.value = true;
+          form.id = row.id;
+          form.title = row.title;
+          form.content = row.content;
+          form.isTop = row.isTop;
+          form.status = row.status;
+          dialogVisible.value = true;
+        };
+        
+        // 提交表单
+        const handleSubmit = () => {
+          formRef.value.validate((valid) => {
+            if (valid) {
+              if (isEdit.value) {
+                const index = tableData.value.findIndex(item => item.id === form.id);
+                if (index > -1) {
+                  tableData.value[index].title = form.title;
+                  tableData.value[index].content = form.content;
+                  tableData.value[index].isTop = form.isTop;
+                  tableData.value[index].status = form.status;
+                }
+                ElMessage.success('编辑成功');
+              } else {
+                const newId = Math.max(...tableData.value.map(item => item.id)) + 1;
+                tableData.value.unshift({
+                  id: newId,
+                  title: form.title,
+                  content: form.content,
+                  author: '系统管理员',
+                  publishTime: new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-'),
+                  status: form.status,
+                  isTop: form.isTop
+                });
+                total.value++;
+                ElMessage.success('发布成功');
+              }
+              dialogVisible.value = false;
+            }
+          });
+        };
+        
+        // 查看详情
+        const handleViewDetail = (row) => {
+          currentAnnouncement.value = row;
+          detailDialogVisible.value = true;
+        };
+        
+        // 删除
+        const handleDelete = (row) => {
+          ElMessageBox.confirm(`确定要删除公告 "${row.title}" 吗？`, '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            const index = tableData.value.findIndex(item => item.id === row.id);
+            if (index > -1) {
+              tableData.value.splice(index, 1);
+              total.value--;
+            }
+            ElMessage.success('删除成功');
+          }).catch(() => {});
+        };
+        
+        // 置顶/取消置顶
+        const handleToggleTop = (row) => {
+          row.isTop = !row.isTop;
+          ElMessage.success(row.isTop ? '已置顶' : '已取消置顶');
+        };
+        
+        // 分页大小变化
+        const handleSizeChange = (val) => {
+          pageSize.value = val;
+          currentPage.value = 1;
+        };
+        
+        // 页码变化
+        const handleCurrentChange = (val) => {
+          currentPage.value = val;
+        };
+        
+        onMounted(() => {
+          ElMessage.success('系统公告管理页面加载完成');
+        });
+        
+        return {
+          activeMenu,
+          loading,
+          filterForm,
+          formRef,
+          dialogVisible,
+          isEdit,
+          form,
+          rules,
+          detailDialogVisible,
+          currentAnnouncement,
+          currentPage,
+          pageSize,
+          total,
+          topCount,
+          monthCount,
+          selectedRows,
+          tableData,
+          Search,
+          Plus,
+          Edit,
+          Delete,
+          handleMenuSelect,
+          handleSearch,
+          handleReset,
+          handleSelectionChange,
+          handleAdd,
+          handleEdit,
+          handleSubmit,
+          handleViewDetail,
+          handleDelete,
+          handleToggleTop,
+          handleSizeChange,
+          handleCurrentChange
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

@@ -1,0 +1,1217 @@
+<!-- 页面名称: 管理员-评分统计管理页 | 用途: 统计和管理用户对新闻摘要的评分数据 | 路由: /admin/ratings -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>评分统计管理 | 新闻摘要系统</title>
+  <!-- CDN引入 -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+  <script src="https://unpkg.com/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+      background-color: #f0f2f5;
+    }
+    
+    /* 左侧固定侧边栏 */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 200px;
+      height: 100vh;
+      background-color: #304156;
+      z-index: 100;
+    }
+    
+    .sidebar-header {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .sidebar-menu {
+      border-right: none;
+    }
+    
+    .sidebar-menu .el-menu-item {
+      height: 50px;
+      line-height: 50px;
+    }
+    
+    .sidebar-menu .el-menu-item:hover {
+      background-color: #263445 !important;
+    }
+    
+    .sidebar-menu .el-menu-item.is-active {
+      background-color: #1890ff !important;
+    }
+    
+    /* 右侧内容区 */
+    .main-content {
+      margin-left: 200px;
+      padding: 24px;
+      min-height: 100vh;
+    }
+    
+    /* 面包屑 */
+    .breadcrumb-wrapper {
+      margin-bottom: 20px;
+    }
+    
+    /* 统计卡片 */
+    .stats-row {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .stat-card {
+      flex: 1;
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    
+    .stat-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+    
+    .stat-icon.primary { background: #e6f7ff; color: #1890ff; }
+    .stat-icon.success { background: #f6ffed; color: #52c41a; }
+    .stat-icon.warning { background: #fff7e6; color: #fa8c16; }
+    .stat-icon.danger { background: #fff1f0; color: #f5222d; }
+    
+    .stat-info {
+      flex: 1;
+    }
+    
+    .stat-label {
+      color: #8c8c8c;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    
+    .stat-value {
+      font-size: 28px;
+      font-weight: bold;
+      color: #262626;
+    }
+    
+    .stat-trend {
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    
+    .stat-trend.up { color: #52c41a; }
+    .stat-trend.down { color: #f5222d; }
+    
+    /* 图表区域 */
+    .charts-row {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .chart-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .chart-card.half {
+      flex: 1;
+    }
+    
+    .chart-card.full {
+      width: 100%;
+    }
+    
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    
+    .chart-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+    }
+    
+    .chart-container {
+      height: 300px;
+    }
+    
+    /* 筛选栏卡片 */
+    .filter-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .filter-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .filter-item .label {
+      color: #606266;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    
+    /* 数据表格卡片 */
+    .table-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+    }
+    
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    
+    .table-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+    }
+    
+    /* 评分星星样式 */
+    .rating-stars {
+      color: #ffc53d;
+      font-size: 16px;
+    }
+    
+    /* 评分标签 */
+    .rating-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    
+    .rating-tag.excellent { background: #f6ffed; color: #389e0d; }
+    .rating-tag.good { background: #e6f7ff; color: #096dd9; }
+    .rating-tag.average { background: #fff7e6; color: #d46b08; }
+    .rating-tag.poor { background: #fff1f0; color: #cf1322; }
+    
+    /* 新闻标题 */
+    .news-title {
+      color: #303133;
+      font-weight: 500;
+      max-width: 250px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    /* 摘要预览 */
+    .summary-preview {
+      color: #606266;
+      max-width: 300px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    /* 操作按钮 */
+    .action-btns {
+      display: flex;
+      gap: 8px;
+    }
+    
+    /* 分页 */
+    .pagination-wrapper {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+    
+    /* 详情弹窗 */
+    .detail-content {
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    
+    .detail-section {
+      margin-bottom: 20px;
+    }
+    
+    .detail-label {
+      font-weight: 600;
+      color: #606266;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    
+    .detail-text {
+      background: #f5f7fa;
+      padding: 12px;
+      border-radius: 4px;
+      line-height: 1.6;
+      color: #303133;
+    }
+    
+    .rating-detail {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: #f5f7fa;
+      border-radius: 8px;
+    }
+    
+    .rating-score {
+      font-size: 48px;
+      font-weight: bold;
+      color: #ffc53d;
+    }
+    
+    .rating-info {
+      flex: 1;
+    }
+    
+    .rating-stars-large {
+      font-size: 24px;
+      color: #ffc53d;
+      margin-bottom: 8px;
+    }
+    
+    .rating-desc {
+      color: #8c8c8c;
+      font-size: 14px;
+    }
+    
+    /* 时间线 */
+    .timeline-comment {
+      color: #595959;
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 左侧固定侧边栏 -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <el-icon style="margin-right: 8px;"><setting /></el-icon>
+        管理后台
+      </div>
+      <el-menu
+        class="sidebar-menu"
+        background-color="#304156"
+        text-color="#bfcbd9"
+        active-text-color="#fff"
+        :default-active="activeMenu"
+        @select="handleMenuSelect"
+      >
+        <el-menu-item index="users">
+          <i class="el-icon-user"></i>
+          <span>用户管理</span>
+        </el-menu-item>
+        <el-menu-item index="news">
+          <i class="el-icon-document"></i>
+          <span>新闻数据管理</span>
+        </el-menu-item>
+        <el-menu-item index="records">
+          <i class="el-icon-document-checked"></i>
+          <span>摘要记录管理</span>
+        </el-menu-item>
+        <el-menu-item index="ratings">
+          <i class="el-icon-star-on"></i>
+          <span>评分统计</span>
+        </el-menu-item>
+        <el-menu-item index="stopwords">
+          <i class="el-icon-folder"></i>
+          <span>停用词管理</span>
+        </el-menu-item>
+        <el-menu-item index="announcement">
+          <i class="el-icon-bell"></i>
+          <span>系统公告</span>
+        </el-menu-item>
+        <el-menu-item index="logout">
+          <i class="el-icon-switch-button"></i>
+          <span>退出登录</span>
+        </el-menu-item>
+      </el-menu>
+    </div>
+    
+    <!-- 右侧内容区 -->
+    <div class="main-content">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-wrapper">
+        <el-breadcrumb separator=">">
+          <el-breadcrumb-item :to="{ path: '/admin/dashboard' }">首页</el-breadcrumb-item>
+          <el-breadcrumb-item>评分统计管理</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+      
+      <!-- 统计卡片 -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon primary">
+            <el-icon><star-filled /></el-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">平均评分</div>
+            <div class="stat-value">{{ avgRating }}</div>
+            <div class="stat-trend up">
+              <el-icon><arrow-up /></el-icon> {{ ratingChange }}% 较上月
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon success">
+            <el-icon><circle-check /></el-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">总评分次数</div>
+            <div class="stat-value">{{ totalRatings }}</div>
+            <div class="stat-trend up">
+              <el-icon><arrow-up /></el-icon> {{ ratingCountChange }} 今日新增
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon warning">
+            <el-icon><trophy /></el-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">好评率 (≥4星)</div>
+            <div class="stat-value">{{ goodRate }}%</div>
+            <div class="stat-trend" :class="goodRateTrend >= 0 ? 'up' : 'down'">
+              <el-icon><component :is="goodRateTrend >= 0 ? 'arrow-up' : 'arrow-down'" /></el-icon>
+              {{ Math.abs(goodRateTrend) }}% 较上周
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon danger">
+            <el-icon><chat-dot-round /></el-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">带评论数</div>
+            <div class="stat-value">{{ commentCount }}</div>
+            <div class="stat-trend up">
+              <el-icon><arrow-up /></el-icon> {{ commentRate }}% 评论率
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 图表区域 -->
+      <div class="charts-row">
+        <div class="chart-card half">
+          <div class="chart-header">
+            <span class="chart-title">评分分布</span>
+            <el-radio-group v-model="distributionType" size="small">
+              <el-radio-button label="count">数量</el-radio-button>
+              <el-radio-button label="percent">百分比</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div ref="distributionChart" class="chart-container"></div>
+        </div>
+        <div class="chart-card half">
+          <div class="chart-header">
+            <span class="chart-title">评分趋势 (近30天)</span>
+            <el-select v-model="trendMetric" size="small" style="width: 120px;">
+              <el-option label="平均评分" value="avg"></el-option>
+              <el-option label="评分次数" value="count"></el-option>
+              <el-option label="好评率" value="goodRate"></el-option>
+            </el-select>
+          </div>
+          <div ref="trendChart" class="chart-container"></div>
+        </div>
+      </div>
+      
+      <!-- 筛选栏 -->
+      <div class="filter-card">
+        <div class="filter-row">
+          <div class="filter-item">
+            <span class="label">评分星级：</span>
+            <el-rate
+              v-model="filterForm.rating"
+              :max="5"
+              show-score
+              score-template="{value}星"
+              style="height: 32px; display: flex; align-items: center;"
+            />
+          </div>
+          <div class="filter-item">
+            <span class="label">评分时间：</span>
+            <el-date-picker
+              v-model="filterForm.dateRange"
+              type="daterange"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              style="width: 260px"
+            />
+          </div>
+          <div class="filter-item">
+            <span class="label">用户：</span>
+            <el-select
+              v-model="filterForm.userId"
+              placeholder="请选择用户"
+              clearable
+              style="width: 150px"
+            >
+              <el-option
+                v-for="user in userOptions"
+                :key="user.id"
+                :label="user.username"
+                :value="user.id"
+              />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <span class="label">关键词：</span>
+            <el-input
+              v-model="filterForm.keyword"
+              placeholder="新闻标题/评论内容"
+              clearable
+              style="width: 200px"
+            />
+          </div>
+          <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
+          <el-button @click="handleReset">重置</el-button>
+        </div>
+      </div>
+      
+      <!-- 数据表格 -->
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title">评分记录列表</span>
+          <div>
+            <el-button type="success" :icon="Download" @click="handleExport">导出数据</el-button>
+            <el-button type="danger" :icon="Delete" @click="handleBatchDelete" :disabled="selectedRows.length === 0">
+              批量删除
+            </el-button>
+          </div>
+        </div>
+        
+        <el-table
+          :data="tableData"
+          stripe
+          height="500"
+          highlight-current-row
+          @selection-change="handleSelectionChange"
+          v-loading="loading"
+          sortable="custom"
+          @sort-change="handleSortChange"
+        >
+          <el-table-column type="selection" width="55"></el-table-column>
+          <el-table-column prop="id" label="评分ID" width="100" sortable></el-table-column>
+          <el-table-column prop="rating" label="评分" width="150" sortable>
+            <template #default="scope">
+              <div class="rating-stars">
+                <el-rate
+                  v-model="scope.row.rating"
+                  disabled
+                  show-score
+                  score-template="{value}"
+                />
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="评级" width="100">
+            <template #default="scope">
+              <span :class="getRatingClass(scope.row.rating)">
+                {{ getRatingLabel(scope.row.rating) }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="新闻标题" min-width="200">
+            <template #default="scope">
+              <span class="news-title" :title="scope.row.newsTitle">{{ scope.row.newsTitle }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="摘要预览" min-width="250">
+            <template #default="scope">
+              <span class="summary-preview" :title="scope.row.summary">{{ scope.row.summary }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="username" label="评分用户" width="120"></el-table-column>
+          <el-table-column prop="createTime" label="评分时间" width="160" sortable></el-table-column>
+          <el-table-column label="操作" width="150" fixed="right">
+            <template #default="scope">
+              <div class="action-btns">
+                <el-button type="primary" size="small" :icon="View" @click="handleViewDetail(scope.row)">
+                  查看
+                </el-button>
+                <el-button type="danger" size="small" :icon="Delete" @click="handleDelete(scope.row)">
+                  删除
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+        
+        <!-- 分页 -->
+        <div class="pagination-wrapper">
+          <el-pagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
+            :total="total"
+            @size-change="handleSizeChange"
+            @current-change="handleCurrentChange"
+          ></el-pagination>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 详情弹窗 -->
+    <el-dialog
+      v-model="detailDialogVisible"
+      title="评分详情"
+      width="700px"
+      destroy-on-close
+    >
+      <div class="detail-content" v-if="currentRating">
+        <!-- 评分概览 -->
+        <div class="detail-section">
+          <div class="rating-detail">
+            <div class="rating-score">{{ currentRating.rating }}</div>
+            <div class="rating-info">
+              <div class="rating-stars-large">
+                <el-rate v-model="currentRating.rating" disabled />
+              </div>
+              <div class="rating-desc">
+                {{ getRatingLabel(currentRating.rating) }} · {{ currentRating.username }} · {{ currentRating.createTime }}
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 新闻信息 -->
+        <div class="detail-section">
+          <div class="detail-label">新闻标题</div>
+          <div class="detail-text">{{ currentRating.newsTitle }}</div>
+        </div>
+        
+        <div class="detail-section">
+          <div class="detail-label">生成摘要</div>
+          <div class="detail-text" style="background: #e6f7ff; border-left: 4px solid #1890ff;">
+            {{ currentRating.summary }}
+          </div>
+        </div>
+        
+        <!-- 评论内容 -->
+        <div class="detail-section" v-if="currentRating.comment">
+          <div class="detail-label">用户评论</div>
+          <div class="detail-text" style="background: #fff7e6; border-left: 4px solid #fa8c16;">
+            {{ currentRating.comment }}
+          </div>
+        </div>
+        
+        <!-- 时间线 -->
+        <div class="detail-section">
+          <div class="detail-label">操作记录</div>
+          <el-timeline>
+            <el-timeline-item
+              v-for="(activity, index) in currentRating.timeline"
+              :key="index"
+              :type="activity.type"
+              :timestamp="activity.time"
+            >
+              {{ activity.content }}
+              <div v-if="activity.comment" class="timeline-comment">{{ activity.comment }}</div>
+            </el-timeline-item>
+          </el-timeline>
+        </div>
+      </div>
+    </el-dialog>
+  </div>
+  
+  <script>
+    const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { 
+      Setting, 
+      Search, 
+      Delete, 
+      View, 
+      StarFilled, 
+      CircleCheck,
+      Trophy,
+      ChatDotRound,
+      ArrowUp,
+      ArrowDown,
+      Download
+    } = ElementPlusIconsVue;
+    
+    createApp({
+      components: {
+        Setting, Search, Delete, View, StarFilled, CircleCheck, Trophy, 
+        ChatDotRound, ArrowUp, ArrowDown, Download
+      },
+      setup() {
+        // 当前选中菜单
+        const activeMenu = ref('ratings');
+        
+        // 加载状态
+        const loading = ref(false);
+        
+        // 图表相关
+        const distributionChart = ref(null);
+        const trendChart = ref(null);
+        let distributionChartInstance = null;
+        let trendChartInstance = null;
+        
+        // 图表配置
+        const distributionType = ref('count');
+        const trendMetric = ref('avg');
+        
+        // 筛选表单
+        const filterForm = reactive({
+          rating: 0,
+          dateRange: [],
+          userId: '',
+          keyword: ''
+        });
+        
+        // 用户选项
+        const userOptions = ref([
+          { id: 1001, username: 'admin' },
+          { id: 1002, username: 'zhangsan' },
+          { id: 1003, username: 'lisi' },
+          { id: 1004, username: 'wangwu' },
+          { id: 1005, username: 'zhaoliu' }
+        ]);
+        
+        // 选中的行
+        const selectedRows = ref([]);
+        
+        // 分页相关
+        const currentPage = ref(1);
+        const pageSize = ref(10);
+        const total = ref(286);
+        
+        // 统计数据
+        const avgRating = ref('4.2');
+        const ratingChange = ref('5.3');
+        const totalRatings = ref(286);
+        const ratingCountChange = ref(12);
+        const goodRate = ref('78.5');
+        const goodRateTrend = ref(2.3);
+        const commentCount = ref(156);
+        const commentRate = ref('54.5');
+        
+        // 详情弹窗
+        const detailDialogVisible = ref(false);
+        const currentRating = ref(null);
+        
+        // 表格数据
+        const tableData = ref([
+          {
+            id: 30001,
+            rating: 5,
+            newsTitle: '人工智能技术在医疗领域的创新应用与未来展望',
+            summary: '人工智能技术正在医疗领域发挥重要作用，包括疾病诊断、治疗方案制定、药物研发等。医疗影像识别和自然语言处理技术提高了诊疗效率，未来将在个性化治疗和远程医疗方面有更大发展。',
+            username: 'zhangsan',
+            createTime: '2024-02-20 14:35:12',
+            comment: '摘要非常准确，抓住了文章的核心要点，很满意！',
+            timeline: [
+              { type: 'primary', time: '2024-02-20 14:35:12', content: '用户提交评分', comment: '评分: 5星' },
+              { type: 'success', time: '2024-02-20 14:35:12', content: '系统自动记录', comment: '' }
+            ]
+          },
+          {
+            id: 30002,
+            rating: 4,
+            newsTitle: '全球气候变化峰会召开，各国达成新的减排协议',
+            summary: '各国就气候变化达成新协议，发达国家承诺2030年前减排34%碳排放，发展中国家获技术和资金支持。专家认为这是重要突破，但需全球共同努力实现目标。',
+            username: 'lisi',
+            createTime: '2024-02-20 11:20:45',
+            comment: '整体不错，但希望可以再精简一些。',
+            timeline: [
+              { type: 'primary', time: '2024-02-20 11:20:45', content: '用户提交评分', comment: '评分: 4星' },
+              { type: 'success', time: '2024-02-20 11:20:45', content: '系统自动记录', comment: '' }
+            ]
+          },
+          {
+            id: 30003,
+            rating: 5,
+            newsTitle: '国内首条高速铁路开通运营，北京上海通勤缩短至4小时',
+            summary: '国内首条时速350公里高铁正式开通，北京至上海通勤缩短至4小时。高铁采用智能驾驶和节能技术，将促进城市群一体化发展。',
+            username: 'wangwu',
+            createTime: '2024-02-19 16:50:28',
+            comment: '',
+            timeline: [
+              { type: 'primary', time: '2024-02-19 16:50:28', content: '用户提交评分', comment: '评分: 5星' },
+              { type: 'success', time: '2024-02-19 16:50:28', content: '系统自动记录', comment: '' }
+            ]
+          },
+          {
+            id: 30004,
+            rating: 3,
+            newsTitle: '新型能源汽车销量持续增长，市场占有率突破20%',
+            summary: '新能源汽车上半年销量同比增长35%，市场占有率突破20%。纯电动车型是增长主力，充电设施完善和成本下降将推动市场继续扩大。',
+            username: 'admin',
+            createTime: '2024-02-19 10:25:33',
+            comment: '摘要还可以，但漏掉了插电式混合动力车型增长的信息。',
+            timeline: [
+              { type: 'primary', time: '2024-02-19 10:25:33', content: '用户提交评分', comment: '评分: 3星' },
+              { type: 'success', time: '2024-02-19 10:25:33', content: '系统自动记录', comment: '' }
+            ]
+          },
+          {
+            id: 30005,
+            rating: 5,
+            newsTitle: '教育部发布新规，进一步减轻中小学生课业负担',
+            summary: '教育部发布新规减轻中小学生课业负担，包括控制作业量、禁止成绩排座位、保障休息睡眠时间等措施，同时推进延时服务和课后活动。',
+            username: 'zhaoliu',
+            createTime: '2024-02-18 15:42:18',
+            comment: '非常好！摘要简洁明了，重点突出。',
+            timeline: [
+              { type: 'primary', time: '2024-02-18 15:42:18', content: '用户提交评分', comment: '评分: 5星' },
+              { type: 'success', time: '2024-02-18 15:42:18', content: '系统自动记录', comment: '' }
+            ]
+          },
+          {
+            id: 30006,
+            rating: 2,
+            newsTitle: '发现最早人类到达北美的证据，改写移民历史',
+            summary: '考古团队在北美发现人类3万年前到达的证据，通过石器和骨骼分析推断移民可能从白令海峡迁徙而来。这一发现比原认定时间提前1.5万年，将改写人类迁徙历史。',
+            username: 'zhangsan',
+            createTime: '2024-02-18 09:18:55',
+            comment: '摘要遗漏了很重要的一点：这个研究发表在《自然》期刊上。',
+            timeline: [
+              { type: 'primary', time: '2024-02-18 09:18:55', content: '用户提交评分', comment: '评分: 2星' },
+              { type: 'success', time: '2024-02-18 09:18:55', content: '系统自动记录', comment: '' }
+            ]
+          },
+          {
+            id: 30007,
+            rating: 4,
+            newsTitle: '全球首个商用5G独立网络建成，物联网时代来临',
+            summary: '全球首个商用5G独立网络建成，采用稀疏技术和边缘计算服务物联网设备。这标志着5G从消费级向工业级应用转变，工业物联网将在未来5年爆发增长。',
+            username: 'lisi',
+            createTime: '2024-02-17 17:10:22',
+            comment: '',
+            timeline: [
+              { type: 'primary', time: '2024-02-17 17:10:22', content: '用户提交评分', comment: '评分: 4星' },
+              { type: 'success', time: '2024-02-17 17:10:22', content: '系统自动记录', comment: '' }
+            ]
+          },
+          {
+            id: 30008,
+            rating: 5,
+            newsTitle: '国际航联协调飞机事故，航空安全引关注',
+            summary: '东亚至北美航班遭遇严重气流致多人受伤，国际航联启动调查。专家提醒夏季气流高发，航空公司应加强培训和应急预案，乘客须始终系好安全带。',
+            username: 'wangwu',
+            createTime: '2024-02-17 08:52:41',
+            comment: '摘要很全面，涵盖了事故、调查和安全建议各方面。',
+            timeline: [
+              { type: 'primary', time: '2024-02-17 08:52:41', content: '用户提交评分', comment: '评分: 5星' },
+              { type: 'success', time: '2024-02-17 08:52:41', content: '系统自动记录', comment: '' }
+            ]
+          },
+          {
+            id: 30009,
+            rating: 4,
+            newsTitle: '新研究：适度饮酒或能降低心血管疾病风险',
+            summary: '十年追踪研究显示适度饮用红酒（每日一杯）可能降低心血管疾病风险，因红酒多酚类物质具抗氧化作用。但专家强调饮酒需谨慎，过量会导致健康问题。',
+            username: 'admin',
+            createTime: '2024-02-16 14:32:15',
+            comment: '整体准确，平衡地呈现了研究发现和专家警告。',
+            timeline: [
+              { type: 'primary', time: '2024-02-16 14:32:15', content: '用户提交评分', comment: '评分: 4星' },
+              { type: 'success', time: '2024-02-16 14:32:15', content: '系统自动记录', comment: '' }
+            ]
+          },
+          {
+            id: 30010,
+            rating: 3,
+            newsTitle: '城市智能管理平台上线，提升城市运行效率',
+            summary: '某大型城市上线智能管理平台，整合多部门数据并采用AI技术实时监测和预测问题。平台首日即预警交通拥堵事件，市民可通过APP参与管理。',
+            username: 'zhaoliu',
+            createTime: '2024-02-16 09:22:38',
+            comment: '摘要还可以，但城市名称被隐去不太合适。',
+            timeline: [
+              { type: 'primary', time: '2024-02-16 09:22:38', content: '用户提交评分', comment: '评分: 3星' },
+              { type: 'success', time: '2024-02-16 09:22:38', content: '系统自动记录', comment: '' }
+            ]
+          }
+        ]);
+        
+        // 获取评分等级样式
+        const getRatingClass = (rating) => {
+          const classes = 'rating-tag ';
+          if (rating >= 4.5) return classes + 'excellent';
+          if (rating >= 3.5) return classes + 'good';
+          if (rating >= 2.5) return classes + 'average';
+          return classes + 'poor';
+        };
+        
+        // 获取评分等级标签
+        const getRatingLabel = (rating) => {
+          if (rating >= 4.5) return '优秀';
+          if (rating >= 3.5) return '良好';
+          if (rating >= 2.5) return '一般';
+          if (rating >= 1.5) return '较差';
+          return '很差';
+        };
+        
+        // 初始化评分分布图表
+        const initDistributionChart = () => {
+          if (distributionChartInstance) {
+            distributionChartInstance.dispose();
+          }
+          distributionChartInstance = echarts.init(distributionChart.value);
+          
+          const data = distributionType.value === 'count' 
+            ? [12, 18, 45, 89, 122]  // 各星级评分数量
+            : [4.2, 6.3, 15.7, 31.1, 42.7];  // 各星级百分比
+          
+          const option = {
+            tooltip: {
+              trigger: 'axis',
+              axisPointer: { type: 'shadow' },
+              formatter: distributionType.value === 'count' 
+                ? '{b}星: {c}条评分'
+                : '{b}星: {c}%'
+            },
+            grid: {
+              left: '3%',
+              right: '4%',
+              bottom: '3%',
+              containLabel: true
+            },
+            xAxis: {
+              type: 'category',
+              data: ['1星', '2星', '3星', '4星', '5星'],
+              axisLine: { lineStyle: { color: '#d9d9d9' } },
+              axisLabel: { color: '#595959' }
+            },
+            yAxis: {
+              type: 'value',
+              name: distributionType.value === 'count' ? '评分数量' : '百分比(%)',
+              axisLine: { show: false },
+              splitLine: { lineStyle: { color: '#f0f0f0' } }
+            },
+            series: [{
+              data: data,
+              type: 'bar',
+              barWidth: '50%',
+              itemStyle: {
+                borderRadius: [4, 4, 0, 0],
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: '#ffc53d' },
+                  { offset: 1, color: '#fa8c16' }
+                ])
+              }
+            }]
+          };
+          
+          distributionChartInstance.setOption(option);
+        };
+        
+        // 初始化评分趋势图表
+        const initTrendChart = () => {
+          if (trendChartInstance) {
+            trendChartInstance.dispose();
+          }
+          trendChartInstance = echarts.init(trendChart.value);
+          
+          const dates = Array.from({ length: 30 }, (_, i) => {
+            const date = new Date();
+            date.setDate(date.getDate() - (29 - i));
+            return `${date.getMonth() + 1}/${date.getDate()}`;
+          });
+          
+          let data, name, color;
+          switch(trendMetric.value) {
+            case 'avg':
+              data = Array.from({ length: 30 }, () => (3.5 + Math.random() * 1.5).toFixed(1));
+              name = '平均评分';
+              color = '#1890ff';
+              break;
+            case 'count':
+              data = Array.from({ length: 30 }, () => Math.floor(5 + Math.random() * 15));
+              name = '评分次数';
+              color = '#52c41a';
+              break;
+            case 'goodRate':
+              data = Array.from({ length: 30 }, () => (60 + Math.random() * 30).toFixed(1));
+              name = '好评率(%)';
+              color = '#fa8c16';
+              break;
+          }
+          
+          const option = {
+            tooltip: {
+              trigger: 'axis',
+              formatter: `{b}<br/>${name}: {c}`
+            },
+            grid: {
+              left: '3%',
+              right: '4%',
+              bottom: '3%',
+              containLabel: true
+            },
+            xAxis: {
+              type: 'category',
+              boundaryGap: false,
+              data: dates,
+              axisLine: { lineStyle: { color: '#d9d9d9' } },
+              axisLabel: { color: '#595959' }
+            },
+            yAxis: {
+              type: 'value',
+              name: name,
+              axisLine: { show: false },
+              splitLine: { lineStyle: { color: '#f0f0f0' } }
+            },
+            series: [{
+              name: name,
+              type: 'line',
+              smooth: true,
+              symbol: 'circle',
+              symbolSize: 6,
+              lineStyle: { color: color, width: 3 },
+              itemStyle: { color: color, borderWidth: 2, borderColor: '#fff' },
+              areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: color + '40' },
+                  { offset: 1, color: color + '10' }
+                ])
+              },
+              data: data
+            }]
+          };
+          
+          trendChartInstance.setOption(option);
+        };
+        
+        // 监听图表配置变化
+        const watchChartChanges = () => {
+          nextTick(() => {
+            initDistributionChart();
+            initTrendChart();
+          });
+        };
+        
+        // 菜单选择
+        const handleMenuSelect = (index) => {
+          if (index === 'logout') {
+            ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+              confirmButtonText: '确定',
+              cancelButtonText: '取消',
+              type: 'warning'
+            }).then(() => {
+              localStorage.removeItem('admin_token');
+              localStorage.removeItem('admin_name');
+              ElMessage.success('已退出登录');
+              setTimeout(() => { location.href = 'admin_login.html'; }, 800);
+            }).catch(() => {});
+          } else {
+            const menuRoutes = {
+              users: 'admin_users.html',
+              news: 'admin_news.html',
+              records: 'admin_records.html',
+              ratings: 'admin_ratings.html',
+              stopwords: 'admin_stopwords.html',
+              announcement: 'admin_announcement.html'
+            };
+            if (menuRoutes[index] && index !== 'ratings') {
+              window.location.href = menuRoutes[index];
+            }
+          }
+        };
+        
+        // 搜索
+        const handleSearch = () => {
+          loading.value = true;
+          setTimeout(() => {
+            loading.value = false;
+            ElMessage.success('查询成功');
+          }, 500);
+        };
+        
+        // 重置
+        const handleReset = () => {
+          filterForm.rating = 0;
+          filterForm.dateRange = [];
+          filterForm.userId = '';
+          filterForm.keyword = '';
+          ElMessage.info('已重置筛选条件');
+        };
+        
+        // 选择变化
+        const handleSelectionChange = (selection) => {
+          selectedRows.value = selection;
+        };
+        
+        // 排序变化
+        const handleSortChange = ({ prop, order }) => {
+          ElMessage.info(`按${prop} ${order === 'ascending' ? '升序' : '降序'}排列`);
+        };
+        
+        // 查看详情
+        const handleViewDetail = (row) => {
+          currentRating.value = row;
+          detailDialogVisible.value = true;
+        };
+        
+        // 删除
+        const handleDelete = (row) => {
+          ElMessageBox.confirm(`确定要删除该评分记录吗？`, '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            const index = tableData.value.findIndex(item => item.id === row.id);
+            if (index > -1) {
+              tableData.value.splice(index, 1);
+              total.value--;
+            }
+            ElMessage.success('删除成功');
+          }).catch(() => {});
+        };
+        
+        // 批量删除
+        const handleBatchDelete = () => {
+          ElMessageBox.confirm(`确定要删除选中的 ${selectedRows.value.length} 条评分记录吗？`, '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            const ids = selectedRows.value.map(row => row.id);
+            tableData.value = tableData.value.filter(item => !ids.includes(item.id));
+            total.value -= ids.length;
+            selectedRows.value = [];
+            ElMessage.success('批量删除成功');
+          }).catch(() => {});
+        };
+        
+        // 导出数据
+        const handleExport = () => {
+          ElMessage.success('正在导出数据，请稍候...');
+          setTimeout(() => {
+            ElMessage.success('导出成功！');
+          }, 1500);
+        };
+        
+        // 分页大小变化
+        const handleSizeChange = (val) => {
+          pageSize.value = val;
+          currentPage.value = 1;
+        };
+        
+        // 页码变化
+        const handleCurrentChange = (val) => {
+          currentPage.value = val;
+        };
+        
+        onMounted(() => {
+          nextTick(() => {
+            initDistributionChart();
+            initTrendChart();
+          });
+          
+          // 监听窗口大小变化
+          window.addEventListener('resize', () => {
+            distributionChartInstance && distributionChartInstance.resize();
+            trendChartInstance && trendChartInstance.resize();
+          });
+          
+          ElMessage.success('评分统计管理页面加载完成');
+        });
+        
+        return {
+          activeMenu,
+          loading,
+          distributionChart,
+          trendChart,
+          distributionType,
+          trendMetric,
+          filterForm,
+          userOptions,
+          selectedRows,
+          currentPage,
+          pageSize,
+          total,
+          avgRating,
+          ratingChange,
+          totalRatings,
+          ratingCountChange,
+          goodRate,
+          goodRateTrend,
+          commentCount,
+          commentRate,
+          detailDialogVisible,
+          currentRating,
+          tableData,
+          Search,
+          Delete,
+          View,
+          Download,
+          getRatingClass,
+          getRatingLabel,
+          handleMenuSelect,
+          handleSearch,
+          handleReset,
+          handleSelectionChange,
+          handleSortChange,
+          handleViewDetail,
+          handleDelete,
+          handleBatchDelete,
+          handleExport,
+          handleSizeChange,
+          handleCurrentChange,
+          watchChartChanges
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

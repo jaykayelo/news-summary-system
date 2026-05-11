@@ -1,0 +1,36 @@
+============================================================
+  数据库最终验证报告
+============================================================
+
+[1] 表数量: 7
+    - history
+    - t_announcement
+    - t_banned_word
+    - t_keyword
+    - t_stopword
+    - t_summary_record
+    - t_user
+
+[2] 用户数据 (2 条):
+    id=1  username=test  role=普通用户  status=0
+    id=2  username=admin  role=管理员  status=0
+
+[3] 停用词: 100 条
+[4] 公告: 1 条
+
+[5] 关键字段校验:
+    t_user.role: OK
+    t_user.real_name: OK
+    t_user.email: OK
+    t_summary_record.title: OK
+    t_summary_record.original_text: OK
+    t_stopword.pos: OK
+    t_stopword.source: OK
+    t_keyword.rank_num: OK
+    t_announcement.publisher_id: OK
+    t_banned_word.word: OK
+    history.score: OK
+
+============================================================
+  全部通过! 数据库已就绪，可以登录。
+============================================================

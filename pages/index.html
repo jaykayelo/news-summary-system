@@ -1,0 +1,247 @@
+<!-- 新闻摘要系统 - 首页（按论文§5.1.2 节设计） -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>首页 | 新闻摘要系统</title>
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f7fa;min-height:100vh}
+    .navbar{height:60px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:fixed;top:0;left:0;right:0;z-index:100}
+    .navbar-left{display:flex;align-items:center;gap:12px;cursor:pointer}
+    .logo{width:36px;height:36px;background:linear-gradient(135deg,#409EFF,#67C23A);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:bold}
+    .system-name{font-size:18px;font-weight:600;color:#303133}
+    .navbar-center{display:flex;gap:4px}
+    .nav-item{padding:8px 16px;border-radius:4px;cursor:pointer;color:#606266;font-size:14px;text-decoration:none;display:flex;align-items:center;gap:4px}
+    .nav-item:hover{background:#F5F7FA;color:#409EFF}.nav-item.active{background:#ECF5FF;color:#409EFF;font-weight:500}
+    .navbar-right{display:flex;align-items:center;gap:12px}
+    .main{padding:84px 24px 24px;max-width:800px;margin:0 auto}
+    .card{background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.06);padding:24px;margin-bottom:20px}
+    .page-title{font-size:20px;font-weight:600;color:#303133;margin-bottom:6px}
+    .page-subtitle{font-size:14px;color:#909399;margin-bottom:20px}
+    .text-input :deep(.el-textarea__inner){padding:16px;resize:none;line-height:1.8;font-size:14px;max-height:400px}
+    .word-count{text-align:right;font-size:13px;color:#909399;margin-top:8px}
+    .wc-warn{color:#E6A23C}.wc-danger{color:#F56C6C}
+    .actions{display:flex;justify-content:flex-end;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid #EBEEF5}
+    .quick-links{display:flex;justify-content:center;gap:16px;margin-top:16px;font-size:14px}
+    .quick-links a{color:#409EFF;cursor:pointer;text-decoration:none}
+    .quick-links a:hover{text-decoration:underline}
+    .progress-mask{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,0.95);z-index:9999;display:flex;align-items:center;justify-content:center}
+    .progress-box{text-align:center;max-width:400px}
+    .progress-title{font-size:18px;font-weight:600;color:#303133;margin-bottom:24px}
+    .step{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;color:#C0C4CC;text-align:left}
+    .step-active{color:#409EFF;font-weight:500}
+    .step-done{color:#67C23A}
+    .step-icon{width:22px;height:22px;border-radius:50%;background:#EBEEF5;color:#909399;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+    .step-active .step-icon{background:#ECF5FF;color:#409EFF}
+    .step-done .step-icon{background:#E6F7FF;color:#67C23A}
+    .sent-section{margin:20px 0}
+    .sent-label{font-size:14px;font-weight:500;color:#606266;margin-bottom:12px}
+    .sent-btns{display:flex;gap:12px}
+    .sent-btn{flex:1;padding:16px;border:2px solid #DCDFE6;border-radius:10px;background:#fff;cursor:pointer;text-align:center;transition:all .3s}
+    .sent-btn:hover{border-color:#409EFF;transform:translateY(-2px);box-shadow:0 4px 12px rgba(64,158,255,0.15)}
+    .sent-btn.active{border-color:#409EFF;background:#ECF5FF}
+    .sent-num{font-size:28px;font-weight:700;color:#303133}
+    .sent-btn.active .sent-num{color:#409EFF}
+    .sent-label-text{font-size:13px;color:#909399;margin-top:4px}
+    .sent-btn.active .sent-label-text{color:#409EFF}
+    .params-section{margin:20px 0}
+    .param-row{display:flex;align-items:center;margin-bottom:14px}
+    .param-lbl{width:120px;font-size:14px;color:#606266;flex-shrink:0}
+    .param-hint{font-size:12px;color:#C0C4CC;margin-left:8px}
+    .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:20px}
+    .feat-card{background:#F5F7FA;border-radius:8px;padding:16px}
+    .feat-header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+    .feat-title{font-size:14px;font-weight:600;color:#303133}
+    .feat-desc{font-size:13px;color:#606266;line-height:1.6}
+    @media(max-width:768px){.navbar-center{display:none}.main{padding:74px 16px 16px}.sent-btns{flex-direction:column;gap:8px}}
+  </style>
+</head>
+<body>
+<div id="app">
+  <header class="navbar">
+    <div class="navbar-left" @click="go('index')"><div class="logo"><el-icon><document /></el-icon></div><span class="system-name">新闻摘要系统</span></div>
+    <nav class="navbar-center">
+      <a class="nav-item active" @click="go('index')"><el-icon style="margin-right:4px"><home-filled /></el-icon>首页</a>
+      <a class="nav-item" @click="go('history')"><el-icon style="margin-right:4px"><timer /></el-icon>历史记录</a>
+      <a class="nav-item" @click="go('preprocess')"><el-icon style="margin-right:4px"><data-analysis /></el-icon>预处理展示</a>
+      <a class="nav-item" @click="go('evaluate')"><el-icon style="margin-right:4px"><trophy /></el-icon>ROUGE 评估</a>
+    </nav>
+    <div class="navbar-right">
+      <div style="display:flex;align-items:center;gap:8px;font-size:14px;color:#606266">
+        <el-icon><user /></el-icon>{{ username || '未登录' }}
+      </div>
+      <el-button type="danger" link size="small" @click="doLogout">退出</el-button>
+    </div>
+  </header>
+
+  <main class="main">
+    <h1 class="page-title">新闻摘要生成</h1>
+    <p class="page-subtitle">基于改进 TextRank 算法 · 融合位置权重与 TF-IDF 加权</p>
+
+    <div class="card">
+      <el-input v-model="text" type="textarea" :rows="10" placeholder="请输入或粘贴新闻文本内容..." class="text-input" maxlength="10000" show-word-limit />
+      <div class="word-count" :class="wcClass">{{ text.length }} / 10000</div>
+
+      <div class="sent-section">
+        <div class="sent-label">摘要句数选择（论文§6.3.3）</div>
+        <div class="sent-btns">
+          <div v-for="o in [{v:2,l:'精简模式'},{v:3,l:'标准模式'},{v:5,l:'详细模式'}]" :key="o.v"
+               class="sent-btn" :class="{active:sentCount===o.v}" @click="sentCount=o.v">
+            <div class="sent-num">{{ o.v }}</div>
+            <div class="sent-label-text">{{ o.l }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="params-section">
+        <el-collapse v-model="paramOpen">
+          <el-collapse-item title="高级算法参数（论文§4.4 节）" name="p">
+            <div class="param-row"><span class="param-lbl">相似度阈值 θ</span><el-input-number v-model="theta" :min="0" :max="1" :step="0.05" :precision="2" controls-position="right" size="small" /><span class="param-hint">§4.4.2 默认 0.1</span></div>
+            <div class="param-row"><span class="param-lbl">阻尼系数 d</span><el-input-number v-model="damping" :min="0" :max="1" :step="0.05" :precision="2" controls-position="right" size="small" /><span class="param-hint">§4.4.4 默认 0.85</span></div>
+            <div class="param-row"><span class="param-lbl">标题句权重</span><el-input-number v-model="wTitle" :min="1" :max="3" :step="0.1" :precision="1" controls-position="right" size="small" /><span class="param-hint">§4.4.1 ×1.5</span></div>
+            <div class="param-row"><span class="param-lbl">首段句权重</span><el-input-number v-model="wFirst" :min="1" :max="2" :step="0.1" :precision="1" controls-position="right" size="small" /><span class="param-hint">§4.4.1 ×1.3</span></div>
+            <div class="param-row"><span class="param-lbl">末段句权重</span><el-input-number v-model="wLast" :min="1" :max="2" :step="0.1" :precision="1" controls-position="right" size="small" /><span class="param-hint">§4.4.1 ×1.1</span></div>
+          </el-collapse-item>
+        </el-collapse>
+      </div>
+
+      <div class="actions">
+        <el-button size="large" @click="text=''"><el-icon><delete /></el-icon>清空</el-button>
+        <el-button size="large" @click="loadSample"><el-icon><document-copy /></el-icon>加载示例</el-button>
+        <el-button type="primary" size="large" :loading="loading" :disabled="!text.trim()||text.length<50" @click="doGenerate">
+          {{ loading ? '生成中...' : '生成摘要' }}
+        </el-button>
+      </div>
+
+      <div class="quick-links">
+        <el-button link type="primary" @click="go('preprocess')">📁 上传文件</el-button>
+        <span style="color:#DCDFE6">|</span>
+        <el-button link type="primary" @click="loadSample">📖 查看示例文本</el-button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <el-icon style="color:#409EFF;font-size:18px"><info-filled /></el-icon>
+        <span style="font-size:15px;font-weight:600;color:#303133">改进 TextRank 算法核心特性</span>
+      </div>
+      <div class="features">
+        <div class="feat-card" v-for="f in features" :key="f.title">
+          <div class="feat-header"><span style="font-size:20px">{{ f.icon }}</span><span class="feat-title">{{ f.title }}</span></div>
+          <div class="feat-desc">{{ f.desc }}</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="progress-mask" v-if="showProgress">
+    <div class="progress-box">
+      <div class="progress-title">正在调用 TextRank 算法引擎...</div>
+      <div v-for="(s,i) in progressSteps" :key="i" :class="['step', stepClass(i)]">
+        <span class="step-icon"><el-icon v-if="pStep>i"><check /></el-icon><span v-else>{{ i+1 }}</span></span>
+        <span>{{ s }}</span>
+      </div>
+      <el-progress :percentage="pct" :stroke-width="8" status="success" style="width:280px;margin-top:16px" />
+    </div>
+  </div>
+</div>
+
+<script>
+const {createApp,ref,computed} = Vue;
+const {ElMessage}=ElementPlus;
+const icons = ElementPlusIconsVue;
+const API = 'http://localhost:8080/api';
+
+createApp({
+  components:icons,
+  setup(){
+    const text = ref('');
+    const loading = ref(false);
+    const showProgress = ref(false);
+    const pStep = ref(0);
+    const pct = ref(0);
+    const paramOpen = ref([]);
+    const sentCount = ref(3);
+    const theta = ref(0.10), damping = ref(0.85);
+    const wTitle = ref(1.5), wFirst = ref(1.3), wLast = ref(1.1);
+    const username = ref(localStorage.getItem('user_name')||'');
+
+    const features = [
+      {icon:'📍',title:'位置权重融合',desc:'标题句×1.5、首段×1.3、末段×1.1，利用新闻倒金字塔结构特征（论文§4.4.1）'},
+      {icon:'🔤',title:'TF-IDF 加权',desc:'TfidfVectorizer(max_features=5000,ngram_range=(1,2))，捕捉语义特征（论文§4.4.2）'},
+      {icon:'🔗',title:'稀疏图构建',desc:'相似度矩阵阈值θ=0.1 过滤低关联边，降低噪声干扰（论文§4.4.3）'},
+      {icon:'🔄',title:'TextRank 迭代',desc:'阻尼系数 d=0.85，收敛阈值 1e-4，迭代计算句子权重（论文§4.4.4）'}
+    ];
+    const progressSteps = ['文本清洗与分句','jieba 分词 + 停用词过滤','TF-IDF 向量化 + 余弦相似度','构建句子图 + 位置权重融合','TextRank 迭代排序 (d=0.85)','提取 Top 关键句并重排'];
+    const wcClass = computed(()=> text.value.length>9000?'wc-warn':text.value.length>7000?'wc-danger':'');
+    const stepClass = i => pStep.value>i?'step-done':pStep.value===i?'step-active':'';
+
+    const go = p => { const m={index:'index.html',history:'history.html',preprocess:'preprocess.html',evaluate:'evaluate.html'}; if(m[p]) location.href=m[p] };
+    const doLogout = () => { localStorage.clear(); location.href='login.html'; };
+    const loadSample = () => {
+      text.value = `2026 年 2 月 28 日，中东大地被战火撕裂，美以联手发动一场精心策划的大规模空袭，目标直指伊朗核心领导层。这场行动动用了近 80 架 F-22A、F-35A/I 隐身战机，搭配超 2000 枚战斧巡航导弹，采用"电子压制→隐身突防→饱和打击"的标准流程，直击伊朗总统府、最高领袖官邸等 32 个高价值目标。最初以色列媒体和官员率先宣称哈梅内伊在空袭中身亡，遗体已被找到，美国总统特朗普更是在社交媒体上炫耀战果。那会儿外界普遍当成笑话看，毕竟特朗普向来擅长炮制虚假新闻、夸大其词，伊朗官方也火速辟谣，声称哈梅内伊与总统佩泽希齐扬安然无恙。可万众期待之下，哈梅内伊并未现身，谣言与猜测瞬间发酵。国际社会屏息凝神，等待着最终的消息。联合国安理会已召开紧急会议讨论当前局势。分析人士指出，如果哈梅内伊确实去世，伊朗政坛将面临重大权力真空，可能引发内部权力斗争，进而影响整个中东地区的地缘政治格局。`;
+      ElMessage.success('已加载示例新闻文本');
+    };
+
+    const doGenerate = async () => {
+      if(!text.value.trim() || text.value.length<50){ ElMessage.warning('请输入至少 50 字的新闻文本'); return; }
+      loading.value=true; showProgress.value=true; pStep.value=0; pct.value=0;
+
+      let token = localStorage.getItem('auth_token')||'';
+      if(!token){
+        try{
+          const r = await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password:'admin123'})});
+          const j = await r.json();
+          if(j.code===200 && j.data?.token){ token=j.data.token; localStorage.setItem('auth_token',token); }
+          else{ throw new Error(j.message||'登录失败'); }
+        }catch(e){ showProgress.value=false; loading.value=false; ElMessage.error('无法连接后端服务'); return; }
+      }
+
+      const delay=400; let st=0;
+      const timer=setInterval(()=>{
+        if(st<6){st++;pStep.value=st;pct.value=Math.round(st/6*100);}
+        else{clearInterval(timer);callApi();}
+      },delay);
+    };
+
+    const callApi = async ()=>{
+      try{
+        const token = localStorage.getItem('auth_token')||'';
+        localStorage.setItem('summary_input_text', text.value);
+        localStorage.setItem('summary_params', JSON.stringify({sentenceCount:sentCount.value,similarityThreshold:theta.value,dampingFactor:damping.value,titleWeight:wTitle.value,firstParaWeight:wFirst.value,lastParaWeight:wLast.value}));
+        const res = await fetch(API+'/summary/generate',{
+          method:'POST',
+          headers:{'Content-Type':'application/json','Authorization':token},
+          body:JSON.stringify({
+            title:'', text:text.value,
+            sentenceCount:sentCount.value,
+            similarityThreshold:theta.value, dampingFactor:damping.value,
+            titleWeight:wTitle.value, firstParaWeight:wFirst.value, lastParaWeight:wLast.value
+          })
+        });
+        const j = await res.json();
+        showProgress.value=false; loading.value=false;
+        if(j.code===200 && j.data){
+          localStorage.setItem('summary_result', JSON.stringify(j.data));
+          ElMessage.success(`摘要生成完成！耗时${j.data.processTime||0}ms`);
+          location.href='result.html';
+        } else { throw new Error(j.message||'服务端返回错误'); }
+      }catch(e){
+        showProgress.value=false; loading.value=false;
+        console.error('[Generate]',e);
+        ElMessage.error('生成失败：'+e.message);
+      }
+    };
+
+    return{text,loading,showProgress,pStep,pct,paramOpen,sentCount,theta,damping,wTitle,wFirst,wLast,username,features,progressSteps,wcClass,go,doLogout,loadSample,doGenerate,stepClass};
+  }
+}).use(ElementPlus).mount('#app');
+</script>
+</body>
+</html>

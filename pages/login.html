@@ -1,0 +1,488 @@
+<!-- 页面名称: 登录页面 | 用途: 用户登录入口 | 路由: /login -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户登录 | 新闻摘要自动生成系统</title>
+  <!-- CDN引入 -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    html, body, #app {
+      height: 100%;
+      font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    
+    .login-container {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+    }
+    
+    /* 左侧区域 */
+    .login-left {
+      width: 50%;
+      background: linear-gradient(135deg, #1a237e 0%, #283593 50%, #3949ab 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .login-left::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px);
+      background-size: 30px 30px;
+      opacity: 0.5;
+    }
+    
+    .left-content {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+    
+    .system-title {
+      color: #ffffff;
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      line-height: 1.4;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    
+    .system-subtitle {
+      color: rgba(255,255,255,0.85);
+      font-size: 16px;
+      margin-bottom: 60px;
+      letter-spacing: 1px;
+    }
+    
+    .decoration-icons {
+      display: flex;
+      gap: 30px;
+      margin-top: 40px;
+    }
+    
+    .icon-item {
+      width: 60px;
+      height: 60px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.2);
+      transition: all 0.3s ease;
+    }
+    
+    .icon-item:hover {
+      background: rgba(255,255,255,0.2);
+      transform: translateY(-5px);
+    }
+    
+    .icon-item svg {
+      width: 28px;
+      height: 28px;
+      fill: rgba(255,255,255,0.9);
+    }
+    
+    /* 右侧区域 */
+    .login-right {
+      width: 50%;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 40px;
+    }
+    
+    .login-card {
+      width: 400px;
+      padding: 40px;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(26, 35, 126, 0.1);
+      background: #ffffff;
+    }
+    
+    .login-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .login-header h2 {
+      color: #1a237e;
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    
+    .login-header p {
+      color: #666;
+      font-size: 14px;
+    }
+    
+    .login-form {
+      margin-top: 20px;
+    }
+    
+    .login-form :deep(.el-input__inner) {
+      height: 44px;
+      border-radius: 8px;
+    }
+    
+    .login-form :deep(.el-input__prefix) {
+      left: 12px;
+    }
+    
+    .captcha-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    
+    .captcha-row .el-input {
+      flex: 1;
+    }
+    
+    .captcha-image {
+      width: 100px;
+      height: 44px;
+      background: linear-gradient(135deg, #f5f5f5 0%, #e0e0e0 100%);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: bold;
+      color: #1a237e;
+      letter-spacing: 4px;
+      user-select: none;
+      border: 1px solid #dcdfe6;
+    }
+    
+    .login-btn {
+      width: 100%;
+      height: 44px;
+      font-size: 16px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+    
+    .form-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 15px 0;
+    }
+    
+    .register-link {
+      color: #1a237e;
+      font-size: 14px;
+      cursor: pointer;
+      transition: color 0.3s;
+    }
+    
+    .register-link:hover {
+      color: #3949ab;
+      text-decoration: underline;
+    }
+    
+    .copyright {
+      position: absolute;
+      bottom: 30px;
+      color: #999;
+      font-size: 12px;
+      text-align: center;
+    }
+    
+    /* 响应式设计 */
+    @media (max-width: 992px) {
+      .login-left {
+        display: none;
+      }
+      
+      .login-right {
+        width: 100%;
+      }
+      
+      .login-card {
+        width: 90%;
+        max-width: 400px;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .login-card {
+        padding: 30px 20px;
+      }
+      
+      .login-header h2 {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="login-container">
+      <!-- 左侧区域 -->
+      <div class="login-left">
+        <div class="left-content">
+          <h1 class="system-title">基于TextRank的新闻摘要<br>自动生成系统</h1>
+          <p class="system-subtitle">自动提取关键信息，快速生成新闻摘要</p>
+          <div class="decoration-icons">
+            <div class="icon-item">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/>
+              </svg>
+            </div>
+            <div class="icon-item">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+              </svg>
+            </div>
+            <div class="icon-item">
+              <svg viewBox="0 0 24 24">
+                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 右侧区域 -->
+      <div class="login-right">
+        <div class="login-card">
+          <div class="login-header">
+            <h2>欢迎登录</h2>
+            <p>请输入您的账号信息</p>
+          </div>
+          
+          <el-form class="login-form" :model="loginForm" :rules="loginRules" ref="loginFormRef">
+            <el-form-item prop="username">
+              <el-input 
+                v-model="loginForm.username" 
+                placeholder="请输入用户名"
+                :prefix-icon="User"
+                size="large"
+              />
+            </el-form-item>
+            
+            <el-form-item prop="password">
+              <el-input 
+                v-model="loginForm.password" 
+                type="password" 
+                placeholder="请输入密码"
+                :prefix-icon="Lock"
+                size="large"
+                show-password
+              />
+            </el-form-item>
+            
+            <el-form-item prop="captcha">
+              <div class="captcha-row">
+                <el-input 
+                  v-model="loginForm.captcha" 
+                  placeholder="请输入验证码"
+                  :prefix-icon="Key"
+                  size="large"
+                />
+                <div class="captcha-image" @click="refreshCaptcha">
+                  {{ captchaCode }}
+                </div>
+              </div>
+            </el-form-item>
+            
+            <div class="form-options">
+              <el-checkbox v-model="isAdmin">管理员登录</el-checkbox>
+            </div>
+            
+            <div class="form-options">
+              <el-checkbox v-model="rememberMe">记住密码</el-checkbox>
+              <span class="register-link" @click="handleRegister">注册账号</span>
+            </div>
+            
+            <el-form-item>
+              <el-button 
+                type="primary" 
+                size="large" 
+                class="login-btn"
+                @click="handleLogin"
+                :loading="loading"
+              >
+                登 录
+              </el-button>
+            </el-form-item>
+          </el-form>
+        </div>
+        
+        <div class="copyright">基于TextRank的新闻摘要自动生成系统的设计与实现</div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage } = ElementPlus;
+    const { User, Lock, Key } = ElementPlusIconsVue;
+    
+    createApp({
+      setup() {
+        // 登录表单数据
+        const loginForm = reactive({
+          username: '',
+          password: '',
+          captcha: ''
+        });
+        
+        // 表单验证规则
+        const loginRules = {
+          username: [
+            { required: true, message: '请输入用户名', trigger: 'blur' },
+            { min: 3, max: 20, message: '长度在 3 到 20 个字符', trigger: 'blur' }
+          ],
+          password: [
+            { required: true, message: '请输入密码', trigger: 'blur' },
+            { min: 6, max: 20, message: '长度在 6 到 20 个字符', trigger: 'blur' }
+          ],
+          captcha: [
+            { required: true, message: '请输入验证码', trigger: 'blur' },
+            { len: 4, message: '验证码为4位字符', trigger: 'blur' }
+          ]
+        };
+        
+        // 验证码（固定为 1111）
+        const captchaCode = ref('1111');
+        
+        // 管理员登录
+        const isAdmin = ref(false);
+        
+        // 记住密码
+        const rememberMe = ref(false);
+        
+        // 加载状态
+        const loading = ref(false);
+        
+        // 表单引用
+        const loginFormRef = ref(null);
+        
+        // 刷新验证码（固定为 1111）
+        const refreshCaptcha = () => {
+          captchaCode.value = '1111';
+          loginForm.captcha = '';
+        };
+        
+        // API基础地址
+        const API_BASE = 'http://localhost:8080/api';
+
+        // 登录处理（对接后端 POST /api/auth/login）
+        const handleLogin = async () => {
+          if (!loginFormRef.value) return;
+
+          await loginFormRef.value.validate(async (valid) => {
+            if (!valid) return false;
+
+            // 验证验证码
+            if (loginForm.captcha.toUpperCase() !== captchaCode.value) {
+              ElMessage.error('验证码错误');
+              refreshCaptcha();
+              return;
+            }
+
+            loading.value = true;
+
+            try {
+              const res = await fetch(API_BASE + '/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  username: loginForm.username,
+                  password: loginForm.password,
+                }),
+              });
+
+              const json = await res.json();
+
+              if (json.code === 200 && json.data?.token) {
+                // 存储JWT Token（供后续接口使用）
+                localStorage.setItem('auth_token', json.data.token);
+                localStorage.setItem('user_id', json.data.userId);
+                localStorage.setItem('user_name', json.data.username);
+                localStorage.setItem('user_role', json.data.role);
+
+                ElMessage.success('登录成功，正在跳转...');
+                setTimeout(() => { window.location.href = 'index.html'; }, 800);
+              } else {
+                ElMessage.error(json.message || '登录失败');
+                refreshCaptcha();
+              }
+            } catch (err) {
+              console.error('[Login] Error:', err);
+
+              // 后端未启动时：演示模式直接放行
+              if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) {
+                localStorage.setItem('auth_token', 'Bearer demo-token-' + Date.now());
+                localStorage.setItem('user_name', loginForm.username || 'admin');
+                localStorage.setItem('user_role', isAdmin.value ? 'admin' : 'user');
+                ElMessage.warning('后端未连接，已进入演示模式');
+                setTimeout(() => { window.location.href = 'index.html'; }, 800);
+              } else {
+                ElMessage.error('登录失败: ' + err.message);
+                refreshCaptcha();
+              }
+            } finally {
+              loading.value = false;
+            }
+          });
+        };
+        
+        // 注册处理
+        const handleRegister = () => {
+          window.location.href = 'register.html';
+        };
+        
+        onMounted(() => {
+          // 页面加载完成后可以执行一些初始化操作
+        });
+        
+        return {
+          loginForm,
+          loginRules,
+          captchaCode,
+          isAdmin,
+          rememberMe,
+          loading,
+          loginFormRef,
+          User,
+          Lock,
+          Key,
+          refreshCaptcha,
+          handleLogin,
+          handleRegister
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

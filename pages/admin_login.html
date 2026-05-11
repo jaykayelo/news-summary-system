@@ -1,0 +1,279 @@
+<!-- 页面名称: 管理员后台-登录页 | 用途: 管理员登录入口 | 路由: /admin/login -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理员登录 | 新闻摘要系统</title>
+  <!-- CDN引入 -->
+  <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+    }
+
+    .login-container {
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(135deg, #1f2d3d 0%, #304156 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .login-card {
+      width: 400px;
+      background-color: #2d3a4b;
+      border: 1px solid #3a4b5c;
+      border-radius: 4px;
+      padding: 40px;
+    }
+
+    .login-title {
+      color: #ffffff;
+      font-size: 22px;
+      text-align: center;
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+
+    .login-divider {
+      width: 100%;
+      height: 1px;
+      background-color: #3a4b5c;
+      margin-bottom: 30px;
+    }
+
+    .login-form {
+      width: 100%;
+    }
+
+    .login-form :deep(.el-input__wrapper) {
+      background-color: #283443;
+      box-shadow: 0 0 0 1px #3a4b5c inset;
+    }
+
+    .login-form :deep(.el-input__inner) {
+      color: #ffffff;
+      background-color: transparent;
+    }
+
+    .login-form :deep(.el-input__inner::placeholder) {
+      color: #889aa4;
+    }
+
+    .login-form :deep(.el-input__prefix-inner) {
+      color: #889aa4;
+    }
+
+    .form-item {
+      margin-bottom: 22px;
+    }
+
+    .captcha-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .captcha-input {
+      flex: 1;
+    }
+
+    .captcha-image {
+      width: 100px;
+      height: 40px;
+      background: linear-gradient(135deg, #4a90d9 0%, #357abd 100%);
+      border-radius: 4px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .captcha-text {
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 4px;
+    }
+
+    .login-button {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .login-footer {
+      text-align: center;
+      margin-top: 20px;
+      color: #b0b8c4;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="login-container">
+      <div class="login-card">
+        <h1 class="login-title">新闻摘要系统管理后台</h1>
+        <div class="login-divider"></div>
+        <el-form class="login-form" :model="loginForm" :rules="rules" ref="loginFormRef">
+          <el-form-item class="form-item" prop="username">
+            <el-input
+              v-model="loginForm.username"
+              placeholder="请输入管理员账号"
+              :prefix-icon="User"
+              size="large"
+            />
+          </el-form-item>
+          <el-form-item class="form-item" prop="password">
+            <el-input
+              v-model="loginForm.password"
+              type="password"
+              placeholder="请输入密码"
+              :prefix-icon="Lock"
+              size="large"
+              show-password
+            />
+          </el-form-item>
+          <el-form-item class="form-item" prop="captcha">
+            <div class="captcha-row">
+              <el-input
+                v-model="loginForm.captcha"
+                placeholder="请输入验证码"
+                size="large"
+                class="captcha-input"
+              />
+              <div class="captcha-image" @click="refreshCaptcha">
+                <span class="captcha-text">{{ captchaCode }}</span>
+              </div>
+            </div>
+          </el-form-item>
+          <el-form-item>
+            <el-button
+              type="primary"
+              size="large"
+              class="login-button"
+              @click="handleLogin"
+              :loading="loading"
+            >
+              登 录
+            </el-button>
+          </el-form-item>
+        </el-form>
+        <div class="login-footer">
+          新闻摘要系统管理平台
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage } = ElementPlus;
+    const { User, Lock } = ElementPlusIconsVue;
+
+    createApp({
+      setup() {
+        const loginFormRef = ref(null);
+        const loading = ref(false);
+        const captchaCode = ref('A7K9');
+
+        const loginForm = reactive({
+          username: '',
+          password: '',
+          captcha: ''
+        });
+
+        const rules = {
+          username: [
+            { required: true, message: '请输入管理员账号', trigger: 'blur' }
+          ],
+          password: [
+            { required: true, message: '请输入密码', trigger: 'blur' },
+            { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
+          ],
+          captcha: [
+            { required: true, message: '请输入验证码', trigger: 'blur' }
+          ]
+        };
+
+        const refreshCaptcha = () => {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          let code = '';
+          for (let i = 0; i < 4; i++) {
+            code += chars.charAt(Math.floor(Math.random() * chars.length));
+          }
+          captchaCode.value = code;
+          loginForm.captcha = '';
+        };
+
+        const handleLogin = () => {
+          loginFormRef.value.validate((valid) => {
+            if (valid) {
+              if (loginForm.captcha.toUpperCase() !== captchaCode.value) {
+                ElMessage.error('验证码错误');
+                refreshCaptcha();
+                return;
+              }
+              loading.value = true;
+              // 调用管理员登录 API
+              fetch('http://localhost:8080/api/admin/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                  username: loginForm.username,
+                  password: loginForm.password,
+                  captcha: loginForm.captcha
+                })
+              })
+              .then(res => res.json())
+              .then(j => {
+                loading.value = false;
+                if (j.code === 200) {
+                  localStorage.setItem('admin_token', j.data.token);
+                  localStorage.setItem('admin_name', loginForm.username);
+                  ElMessage.success('管理员登录成功');
+                  setTimeout(() => { location.href = 'admin_announcement.html'; }, 800);
+                } else {
+                  ElMessage.error(j.message || '登录失败');
+                  refreshCaptcha();
+                }
+              })
+              .catch(err => {
+                loading.value = false;
+                ElMessage.error('网络错误：' + err.message);
+                refreshCaptcha();
+              });
+            }
+          });
+        };
+
+        onMounted(() => {
+          refreshCaptcha();
+        });
+
+        return {
+          loginForm,
+          loginFormRef,
+          rules,
+          loading,
+          captchaCode,
+          User,
+          Lock,
+          handleLogin,
+          refreshCaptcha
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>
