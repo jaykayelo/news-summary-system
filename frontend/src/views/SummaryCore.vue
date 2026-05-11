@@ -29,7 +29,11 @@
 
     <div class="top-nav">
       <h2>摘要生成结果</h2>
-      <el-button type="primary" :icon="ArrowLeft" @click="goBack" round>返回首页</el-button>
+      <div class="nav-buttons">
+        <el-button round size="small" @click="router.push('/history')"><el-icon><Clock /></el-icon> 历史记录</el-button>
+        <el-button v-if="isAdminUser" round size="small" type="warning" plain @click="router.push('/admin')"><el-icon><Setting /></el-icon> 管理后台</el-button>
+        <el-button type="primary" :icon="ArrowLeft" @click="goBack" round>返回首页</el-button>
+      </div>
     </div>
 
     <el-row :gutter="20" class="main-content">
@@ -97,7 +101,7 @@
           <div class="action-buttons" v-if="result">
             <el-row :gutter="10">
               <el-col :span="12"><el-button type="primary" class="full-btn" :icon="CopyDocument" @click="copySummary">复制摘要</el-button></el-col>
-              <el-col :span="12"><el-button class="full-btn" :icon="Refresh" @click="handleSummarize">重新生成</el-button></el-col>
+              <el-col :span="12"><el-button class="full-btn" :icon="Refresh" @click="handleSummarizeNew">重新生成</el-button></el-col>
             </el-row>
             <el-row :gutter="10" style="margin-top: 10px;">
               <el-col :span="12"><el-button class="full-btn" :icon="Download" @click="exportWord">导出 Word</el-button></el-col>
@@ -194,12 +198,19 @@ import * as echarts from 'echarts';
 import 'echarts-wordcloud';
 import request from '../utils/request';
 import { ElMessage } from 'element-plus';
-import { ArrowLeft, Document, Tickets, DocumentCopy, Timer, CopyDocument, Refresh, Download, Trophy, EditPen, ChatLineSquare, InfoFilled, Loading, Collection } from '@element-plus/icons-vue';
+import { ArrowLeft, Document, Tickets, DocumentCopy, Timer, CopyDocument, Refresh, Download, Trophy, EditPen, ChatLineSquare, InfoFilled, Loading, Collection, Clock, Setting } from '@element-plus/icons-vue';
 
 const router = useRouter();
 
+// 🌟 当前用户是否管理员
+const isAdminUser = computed(() => {
+  const role = localStorage.getItem('user_role')
+  return role === 'admin' || role === '1'
+})
+
 // ====== 评分相关 ======
 const scoreDialogVisible = ref(false);
+const hasScored = ref(false);  // 🌟 是否已评过分
 const selectedScore = ref(0);
 const currentHistoryId = ref(null);
 // =====================
@@ -254,8 +265,15 @@ const summaryLength = computed(() => result.value?.sentences ? result.value.sent
 const compressionRatio = computed(() => (origText.value.length === 0 || summaryLength.value === 0) ? 0 : ((summaryLength.value / origText.value.length) * 100).toFixed(1));
 const topSentences = computed(() => result.value?.sentences ? [...result.value.sentences].sort((a, b) => b.score - a.score).slice(0, 3) : []);
 
+// 🌟 重新生成：清除缓存，回到首页重新生成
+const handleSummarizeNew = () => {
+  localStorage.removeItem('latestSummary')
+  ElMessage.info('已重置，请返回首页重新输入内容生成')
+  router.push('/home')
+}
+
 const handleSummarize = async () => {
-  // 🌟 修复：优先从 localStorage 读取 Home.vue 存好的结果（避免重复请求）
+  // 🌟 优先从 localStorage 读取 Home.vue 存好的结果（避免重复请求）
   const savedSummary = localStorage.getItem('latestSummary');
 
   if (savedSummary) {
@@ -277,7 +295,7 @@ const handleSummarize = async () => {
 
   // 无缓存时降级：尝试从 sessionStorage 读取原文并重新请求
   const text = sessionStorage.getItem('sourceText');
-  if (!text) { ElMessage.warning('未能找到原文'); return router.push('/home'); }
+  if (!text) { ElMessage.warning('未能找到原文，请返回首页重新生成'); return router.push('/home'); }
 
   origText.value = text;
   loading.value = true;
@@ -372,6 +390,18 @@ const renderCurrentChart = async () => {
 
       let rawKeywords = result.value.keywords;
       if (!rawKeywords) rawKeywords = [];
+
+      // 🌟 兜底：关键词为空时从摘要文本自动提取高频词
+      if (rawKeywords.length === 0 && result.value.summaryText) {
+        const text = result.value.summaryText;
+        const words = text.match(/[\u4e00-\u9fa5]{2,4}/g) || [];
+        const freq = {};
+        words.forEach(w => { freq[w] = (freq[w] || 0) + 1; });
+        rawKeywords = Object.entries(freq)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 15)
+          .map(([word, count]) => ({ word, weight: count / Math.max(...Object.values(freq)) }));
+      }
 
       // 解析关键词数据
       const parsed = rawKeywords.map(k => {
@@ -478,20 +508,43 @@ const renderCurrentChart = async () => {
 };
 
 watch(activeTab, () => {
-  renderCurrentChart();
+  // 🌟 v-if 切换 tab 后 DOM 需要等一帧才就绪，不加 nextTick 会导致 ref 为空
+  nextTick(() => renderCurrentChart());
 });
 
 const goBack = () => {
-  // 🌟 返回前弹出评分窗口
-  if (result.value) {
-    // 尝试从 localStorage 获取最近保存的记录ID
+  // 🌟 返回前检查：有摘要数据且未评过分 → 先弹评分
+  if (result.value && !hasScored.value) {
     currentHistoryId.value = parseInt(localStorage.getItem('latestHistoryId') || '0');
     selectedScore.value = 0;
     scoreDialogVisible.value = true;
-  } else {
-    router.push('/home');
+    return;  // 评分提交后再跳走
   }
+  router.push('/home');
 };
+
+// 🌟 评分触发逻辑：
+//   1) 点"返回首页"时 → 未评过分则先弹评分
+//   2) 超时兜底 → 根据摘要内容长度计算阅读时间后自动弹出（仅首页生成）
+onMounted(() => {
+  handleSummarize();
+  // 从历史记录进入时不弹评分
+  const fromHistory = localStorage.getItem('summaryFromHistory')
+  if (fromHistory) {
+    localStorage.removeItem('summaryFromHistory')
+    return
+  }
+  // 🌟 智能阅读时间：按摘要长度估算（中文约400字/分钟，英文约200词/分钟）
+  const summaryLen = (localStorage.getItem('latestSummary') || '{}').length
+  const readTimeMs = Math.max(15000, Math.min(60000, summaryLen * 15))  // 15秒~60秒
+  setTimeout(() => {
+    if (result.value && !hasScored.value) {  // 还没评过才弹
+      currentHistoryId.value = parseInt(localStorage.getItem('latestHistoryId') || '0');
+      selectedScore.value = 0;
+      scoreDialogVisible.value = true;
+    }
+  }, readTimeMs);
+});
 
 // 提交评分
 const submitScore = async () => {
@@ -500,12 +553,12 @@ const submitScore = async () => {
       await request.put('/history/score', null, { params: { id: currentHistoryId.value, score: selectedScore.value } });
       ElMessage.success(`感谢您的 ${selectedScore.value} 星评价！`);
     } else {
-      // 没有记录ID时，尝试通过最新记录更新
       await request.put('/history/score/latest', null, { params: { score: selectedScore.value } });
       ElMessage.success(`感谢您的 ${selectedScore.value} 星评价！`);
     }
+    hasScored.value = true;
     scoreDialogVisible.value = false;
-    router.push('/home');
+    // 用户可继续浏览结果页，通过导航栏自行离开
   } catch (err) {
     console.error('评分失败:', err);
     ElMessage.error('评分提交失败，请重试');
@@ -514,8 +567,8 @@ const submitScore = async () => {
 
 // 跳过评分
 const skipScore = () => {
+  hasScored.value = true;
   scoreDialogVisible.value = false;
-  router.push('/home');
 };
 const copySummary = () => { if (result.value?.sentences) { navigator.clipboard.writeText(result.value.sentences.map(s => s.text).join('\n')).then(() => ElMessage.success('复制成功')); }};
 const exportTXT = async () => {
@@ -615,13 +668,14 @@ const exportWord = async () => {
     }
   }
 };
-onMounted(handleSummarize);
+
 </script>
 
 <style scoped>
 .summary-page { padding: 20px 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; box-sizing: border-box; position: relative; }
 .top-nav { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px 30px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
 .top-nav h2 { margin: 0; font-size: 20px; color: #303133; font-weight: 600; }
+.nav-buttons { display: flex; gap: 8px; align-items: center; }
 .main-content { min-height: calc(100vh - 120px); }
 .box-card { height: 100%; border-radius: 12px; border: none; box-shadow: 0 8px 20px rgba(0,0,0,0.08); display: flex; flex-direction: column; }
 :deep(.el-card__header) { padding: 15px 20px; border-bottom: 1px solid #f0f2f5; }

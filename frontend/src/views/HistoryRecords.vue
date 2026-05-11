@@ -4,7 +4,11 @@
       <div class="nav-left">
         <h2><el-icon><Clock /></el-icon> 摘要历史记录</h2>
       </div>
-      <el-button type="primary" :icon="ArrowLeft" @click="goBack" round>返回首页</el-button>
+      <div class="nav-buttons">
+        <el-button round size="small" @click="router.push('/home')"><el-icon><HomeFilled /></el-icon> 首页</el-button>
+        <el-button round size="small" @click="router.push('/profile')"><el-icon><User /></el-icon> 个人中心</el-button>
+        <el-button type="primary" :icon="ArrowLeft" @click="goBack" round>返回首页</el-button>
+      </div>
     </div>
 
     <el-card class="table-card">
@@ -123,7 +127,7 @@ import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import request from '../utils/request'; // 你的 axios 封装文件
 import { ElMessage } from 'element-plus';
-import { ArrowLeft, Clock, View, Delete, Search } from '@element-plus/icons-vue';
+import { ArrowLeft, Clock, View, Delete, Search, HomeFilled, User } from '@element-plus/icons-vue';
 
 const router = useRouter();
 
@@ -197,11 +201,24 @@ const goBack = () => {
   router.push('/home');
 };
 
-// 🌟 查看详情：打开弹窗显示完整内容
+// 🌟 查看详情：跳转到 SummaryCore 查看完整分析（词云/图表等）
 const handleViewDetail = (row) => {
-  currentRecord.value = row;
-  dialogVisible.value = true;
-};
+  // 将历史记录数据缓存到 localStorage，跳转 SummaryCore
+  const sentences = (row.summaryText || '').split(/[。！？.!?]+/).filter(s => s.trim())
+  const summaryData = {
+    originalText: row.originalText || '',
+    summaryText: row.summaryText || '',
+    sentences: sentences.map((text, i) => ({ text: text.trim(), index: i, score: 1 - i * 0.1 })),
+    keywords: [],
+    recordId: row.id,
+    historyId: row.id,
+    category: row.category,
+    compressionRatio: row.compressionRatio || '0'
+  }
+  localStorage.setItem('latestSummary', JSON.stringify(summaryData))
+  localStorage.setItem('summaryFromHistory', '1')  // 🌟 标记来源：历史记录
+  router.push('/summary')
+}
 
 const deleteRecord = async (id) => {
   try {

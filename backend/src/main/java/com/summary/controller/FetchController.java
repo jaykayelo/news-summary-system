@@ -52,6 +52,17 @@ public class FetchController {
         SITE_SELECTORS.put("zhihu.com", new String[]{".Post-RichTextContainer", ".RichText", "article"});
         SITE_SELECTORS.put("csdn.net", new String[]{"#article_content", ".blog-content-body", "article"});
         SITE_SELECTORS.put("toutiao.com", new String[]{".article-content", "#article-content", "article"});
+        // ===== 英文新闻站点 =====
+        SITE_SELECTORS.put("chinadaily", new String[]{"#Content", ".article-content", "#article", "#StoryBody", "article", "#body"});
+        SITE_SELECTORS.put("bbc.com", new String[]{"#main-content", "article", "[data-component=text-block]", ".text-block"});
+        SITE_SELECTORS.put("cnn.com", new String[]{"#article-body", ".article__content", "article", ".l-container"});
+        SITE_SELECTORS.put("reuters.com", new String[]{"[data-testid=paragraph]", "article", ".ArticleBodyWrapper"});
+        SITE_SELECTORS.put("nytimes.com", new String[]{"section[name=articleBody]", "article", ".story-content"});
+        SITE_SELECTORS.put("theguardian.com", new String[]{"[data-gu-name=body]", "article", ".content__body-column"});
+        SITE_SELECTORS.put("wsj.com", new String[]{"[data-fragment-type=story]", "article", ".wsj-article-body"});
+        SITE_SELECTORS.put("apnews.com", new String[]{"[data-key=article-body]", "article", ".Article"});
+        SITE_SELECTORS.put("npr.org", new String[]{"[data-testid=story-text]", "article", ".storytext"});
+        SITE_SELECTORS.put("aljazeera.com", new String[]{"[data-embed-type=content]", "article", ".wysiwyg--article-body"});
     }
 
     /** 通用高优先级选择器 */
@@ -297,16 +308,30 @@ public class FetchController {
 
         // 检查所有 div/p/article/section
         Pattern PUNCT_PATTERN = Pattern.compile("[\\u4e00-\\u9fa5]");
+        Pattern EN_WORD_PATTERN = Pattern.compile("[a-zA-Z]{3,}");
         for (Element el : doc.select("div, p, article, section, main")) {
             String text = el.text().trim();
             if (text.length() < 30) continue;
 
-            // 计算密度分 = 中文字符数 / 总字符数 * log(长度)
+            // 计算密度分：中文按中文字符数，英文按长单词数
             Matcher m = PUNCT_PATTERN.matcher(text);
             int chineseCount = 0;
             while (m.find()) chineseCount++;
 
-            double density = (double) chineseCount / text.length();
+            Matcher em = EN_WORD_PATTERN.matcher(text);
+            int englishWordCount = 0;
+            while (em.find()) englishWordCount++;
+
+            double density;
+            if (chineseCount > 5) {
+                // 中文为主
+                density = (double) chineseCount / text.length();
+            } else if (englishWordCount > 3) {
+                // 英文为主：用单词密度
+                density = (double) englishWordCount / (text.length() / 4.5);
+            } else {
+                density = 0.01; // 其他语言降权
+            }
             double score = density * Math.log(text.length());
 
             // 惩罚含大量链接的元素（通常是导航/侧栏）

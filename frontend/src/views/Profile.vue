@@ -225,9 +225,13 @@ const handleUpdatePwd = () => {
   }).then(res => {
     if (res.data.code === 200) {
       ElMessage.success('密码修改成功，请重新登录')
+      // 🌟 完整清理所有登录状态
       localStorage.removeItem('token')
       localStorage.removeItem('user_name')
       localStorage.removeItem('userId')
+      localStorage.removeItem('user_id')
+      localStorage.removeItem('user_role')
+      localStorage.removeItem('remembered_user')
       setTimeout(() => router.push('/login'), 1500)
     } else {
       ElMessage.error(res.data.message || '修改失败')

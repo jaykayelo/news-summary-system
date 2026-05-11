@@ -13,6 +13,9 @@
         <el-button round class="nav-btn" @click="router.push('/profile')">
           <el-icon><User /></el-icon> 个人中心
         </el-button>
+        <el-button v-if="isAdminUser" round class="nav-btn" type="warning" plain @click="router.push('/admin')">
+          <el-icon><Setting /></el-icon> 管理后台
+        </el-button>
         <el-button round type="danger" plain class="nav-btn logout-btn" @click="handleLogout">
           <el-icon><SwitchButton /></el-icon> 退出登录
         </el-button>
@@ -182,7 +185,13 @@ const router = useRouter()
 const activeTab = ref('manual')
 const inputText = ref('')
 const isGenerating = ref(false)
-const activeCollapse = ref([]) 
+const activeCollapse = ref([])
+
+// 🌟 当前用户是否管理员（用于显示管理后台入口）
+const isAdminUser = computed(() => {
+  const role = localStorage.getItem('user_role')
+  return role === 'admin' || role === '1'
+}) 
 
 // 高级参数
 const params = reactive({
@@ -304,13 +313,17 @@ const handleFileChange = (file) => {
 
 // 清空内容
 const handleClear = () => {
-  if (!inputText.value) return
+  if (!inputText.value && !urlInput.value) return
   ElMessageBox.confirm('确定要清空当前输入的所有内容吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
     inputText.value = ''
+    urlInput.value = ''
+    urlFetchedTitle.value = ''
+    urlFetchedText.value = ''
+    activeTab.value = 'manual'
     ElMessage.success('内容已清空')
   }).catch(() => {})
 }
@@ -328,6 +341,8 @@ const handleLogout = () => {
     localStorage.removeItem('user_id')
     localStorage.removeItem('user_role')
     localStorage.removeItem('remembered_user')
+    localStorage.removeItem('latestSummary')
+    localStorage.removeItem('latestHistoryId')
     router.push('/login')
     ElMessage.success('已退出登录')
   }).catch(() => {})

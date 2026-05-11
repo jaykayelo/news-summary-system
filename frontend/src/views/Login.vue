@@ -218,13 +218,9 @@ const handleLogin = async () => {
 
         ElMessage.success('登录成功，正在跳转...');
 
-        // 🌟 使用 Vue 路由跳转，丝滑无白屏
+        // 🌟 所有角色统一先到首页（核心功能），管理员可通过导航进入管理后台
         setTimeout(() => {
-          if (returnedRole === 'admin' || returnedRole === 1 || isAdmin.value) {
-            router.push('/admin');    // 管理员 → 跳转管理后台
-          } else {
-            router.push('/welcome');  // 普通用户 → 跳转欢迎页
-          }
+          router.push('/welcome');
         }, 800);
       } else {
         ElMessage.error(res.data.message || '登录失败');

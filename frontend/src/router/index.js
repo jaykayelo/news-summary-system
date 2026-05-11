@@ -30,8 +30,8 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('token')
 
-  // 登录页、注册页、欢迎页允许未登录访问
-  if (to.path === '/login' || to.path === '/register' || to.path === '/welcome') {
+  // 登录页、注册页允许未登录访问（其他页面都需要登录）
+  if (to.path === '/login' || to.path === '/register') {
     next()
     return
   }
