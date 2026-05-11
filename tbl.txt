@@ -1,1 +1,0 @@
-(('history',), ('t_admin_apply',), ('t_announcement',), ('t_banned_word',), ('t_keyword',), ('t_stopword',), ('t_summary_record',), ('t_user',))

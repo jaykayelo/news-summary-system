@@ -52,3 +52,36 @@ verify_sql.py
 insert_stopwords.sql
 run_sw.bat
 run_init.bat
+
+# === 临时调试/测试文件 ===
+check_admin.py
+check_all_users.py
+create_admin.py
+create_log_table.py
+fix_admin_pwd.py
+fix_english.py
+publish_notice.py
+desc_bw.py
+fill_bw.py
+fill_dicts.py
+
+# === 临时输出文件 ===
+admin_table.txt
+be_check.txt
+desc_bw.txt
+final_verify.txt
+fix_result.txt
+full_audit.txt
+log_result.txt
+sql_result.txt
+sql_result2.txt
+sql_verify.txt
+sw_check.txt
+sw_err.txt
+sw_out.txt
+tbl.txt
+test.json
+test_py.txt
+test_py2.txt
+vite_check.txt
+vite_start.txt

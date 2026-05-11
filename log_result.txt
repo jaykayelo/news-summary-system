@@ -1,1 +1,0 @@
-OK - t_operation_log created
