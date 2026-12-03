@@ -4,7 +4,6 @@
       <div class="hero-inner">
         <p class="jk-eyebrow mono-time">{{ currentTime }}</p>
         <h1 class="motion-ink-bleed">{{ greeting }}，{{ name }}</h1>
-        <p class="hero-lead">改进 TextRank：分词、TF-IDF 建图、融合标题与首末段的位置权重，迭代排序后按原文顺序取出关键句。</p>
         <div class="hero-actions">
           <router-link class="jk-btn jk-btn--primary" to="/home">开始生成摘要</router-link>
           <router-link class="jk-btn jk-btn--secondary" to="/history">查看历史记录</router-link>

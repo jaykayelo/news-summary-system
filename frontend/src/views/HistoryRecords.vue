@@ -1,5 +1,5 @@
 <template>
-  <AppShell eyebrow="history" title="历史记录" lead="每次生成都会保存在这里，只有你自己能看到。点开一条可以回看当时的句子得分和相似度图。">
+  <AppShell eyebrow="history" title="历史记录">
     <section class="jk-card motion-fade-rise" style="--i:1">
       <div class="filters">
         <el-input v-model="keyword" placeholder="搜索标题、原文或摘要" clearable class="filter-search"
