@@ -2,9 +2,7 @@
   <div class="shell">
     <nav class="jk-nav">
       <div class="jk-container jk-nav__inner">
-        <router-link class="jk-nav__brand" to="/welcome">
-          <span class="brand-mark" aria-hidden="true">摘</span>新闻摘要系统
-        </router-link>
+        <router-link class="jk-nav__brand" to="/welcome">新闻摘要系统</router-link>
         <div class="nav-links">
           <router-link v-for="l in links" :key="l.to" class="jk-nav__link" :to="l.to"
                        :aria-current="isActive(l.to) ? 'page' : undefined">{{ l.label }}</router-link>
@@ -61,9 +59,7 @@ const logout = () => {
 
 <style scoped>
 .shell { min-height: 100vh; background: var(--bg); }
-.jk-nav__brand { display: inline-flex; align-items: center; gap: var(--space-2); }
-.brand-mark { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-sm);
-              background: var(--accent); color: var(--on-accent); font-size: var(--text-sm); }
+.jk-nav__brand { display: inline-flex; align-items: center; }
 .nav-links { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; justify-content: flex-end; }
 .nav-sep { width: 1px; height: 1.25rem; background: var(--border); margin: 0 var(--space-2); }
 .nav-user { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; }

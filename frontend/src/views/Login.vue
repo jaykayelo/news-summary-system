@@ -4,7 +4,6 @@
       <div class="auth-cover__inner">
         <p class="jk-eyebrow motion-fade-rise" style="--i:0">TextRank · news summary</p>
         <h1 class="motion-fade-rise" style="--i:1">基于 TextRank 的<br>新闻摘要自动生成系统</h1>
-        <p class="auth-cover__lead motion-fade-rise" style="--i:2">把一篇长新闻读成三句话：分词、建图、迭代排序，再按原文顺序还原。</p>
         <ul class="auth-cover__facts motion-fade-rise" style="--i:3">
           <li><span class="jk-eyebrow">θ</span>相似度阈值 0.10</li>
           <li><span class="jk-eyebrow">d</span>阻尼系数 0.85</li>
@@ -17,7 +16,6 @@
       <section class="auth-card jk-card motion-fade-rise" style="--i:1">
         <p class="jk-eyebrow">sign in</p>
         <h2>登录</h2>
-        <p class="auth-card__sub">管理员与普通用户使用同一入口，登录后按账号角色进入对应页面。</p>
 
         <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="handleLogin">
           <el-form-item label="用户名" prop="username">
@@ -42,7 +40,6 @@
           <el-button type="primary" size="large" class="auth-submit" :loading="loading" native-type="submit">登 录</el-button>
         </el-form>
       </section>
-      <p class="auth-foot jk-eyebrow">毕业设计 · 新闻摘要系统</p>
     </main>
   </div>
 </template>
