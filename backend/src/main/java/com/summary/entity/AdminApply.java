@@ -1,6 +1,7 @@
 package com.summary.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -24,8 +25,8 @@ public class AdminApply implements Serializable {
 
     /** 用户名（唯一） */
     private String username;
-
-    /** 密码（BCrypt加密存储） */
+    /** 密码（BCrypt）；只写不读 */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     /** 真实姓名 */

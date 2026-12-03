@@ -1,9 +1,7 @@
 package com.summary.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.summary.entity.SummaryRecord;
-import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 /**
@@ -13,15 +11,6 @@ import org.apache.ibatis.annotations.Select;
  */
 public interface SummaryRecordMapper extends BaseMapper<SummaryRecord> {
 
-    /**
-     * 分页查询用户的摘要记录（按创建时间倒序）
-     */
-    Page<SummaryRecord> selectPageByUserId(Page<SummaryRecord> page, @Param("userId") Long userId);
-
-    /**
-     * 统计用户总生成次数
-     */
-    int countByUserId(@Param("userId") Long userId);
 
     // ========== 🌟 欢迎页统计数据 ==========
 

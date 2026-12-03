@@ -143,7 +143,7 @@ class ImprovedTextRank:
         text = re.sub(r'[\r\t]+', '', text)           # 去除\r和tab
         text = re.sub(r'\s+', ' ', text)               # 合并空白
         # 🌟 修复：保留中文标点用于分句，只去除真正无用的特殊字符
-        text = re.sub(r'[^\u4e00-\u9fa5a-zA-Z0-9，。！？、；：""''（）【】《》\s\n.,!?;:()\[\]—\-]', '', text)
+        text = re.sub(r"[^\u4e00-\u9fa5a-zA-Z0-9，。！？、；：\"'“”‘’（）【】《》\s.,!?;:()\[\]—\-]", '', text)
         
         # 分句（按中文句号、感叹号、问号、换行）
         raw_sentences = re.split(r'(?<=[。！？\n])', text)
@@ -489,7 +489,8 @@ class ImprovedTextRank:
         # ---- Step 1: 文本预处理 ----
         sentences, para_bounds, total_sents = self.preprocess(text)
         if total_sents == 0:
-            return self._empty_result(text, sentence_count)
+            # 不再用「原文前100字」冒充摘要，直接报错让上层提示用户
+            return {'error': '未能从文本中切分出有效句子'}
         
         # 如果句子数<=目标数量，直接返回所有句子
         if total_sents <= sentence_count:
@@ -556,9 +557,21 @@ class ImprovedTextRank:
         # 四舍五入到4位小数便于展示
         matrix_data = [[round(v, 4) for v in row] for row in matrix_data]
         
+        # 全部句子的真实得分（详情页「句子权重」图、热力图标签使用）
+        selected = set(top_k_indices)
+        all_sentences = [{
+            'index': i,
+            'text': sentences[i],
+            'score': round(scores[i], 6),
+            'position_weight': round(position_weights[i], 2),
+            'selected': i in selected,
+        } for i in range(total_sents)]
+
         result = {
             'summary_text': ''.join(summary_text_parts),
             'sentences': result_sentences,
+            'all_sentences': all_sentences,
+            'ranked': True,
             'keywords': keywords,
             'similarity_matrix': {
                 'size': total_sents,
@@ -631,7 +644,10 @@ class ImprovedTextRank:
                       for i, s in enumerate(sentences)]
         return {
             'summary_text': ''.join(sentences),
+            # 句子数不超过目标句数：全部入选，没有做 TextRank 排序，得分不具参考意义
+            'ranked': False,
             'sentences': sents_info,
+            'all_sentences': [dict(x, selected=True) for x in sents_info],
             'keywords': kw_list,
             'similarity_matrix': {'size': len(sentences), 'labels': [f'S{i+1}' for i in range(len(sentences))], 'data': [], 'edge_count': 0},
             'sentence_count': sentence_count,
@@ -648,10 +664,17 @@ def main():
     parser.add_argument('--json', type=str, help='JSON格式输入参数')
     parser.add_argument('--file', type=str, help='输入文件路径')
     parser.add_argument('--output', type=str, default=None, help='输出文件路径（默认stdout）')
+    parser.add_argument('--stdin-json', action='store_true',
+                        help='从标准输入读取 JSON 参数（Java/Rust 后端使用，避免命令行转义问题）')
     args = parser.parse_args()
 
-    if args.json:
+    params = None
+    if args.stdin_json:
+        params = json.loads(sys.stdin.read())
+    elif args.json:
         params = json.loads(args.json)
+
+    if params is not None:
         text = params.get('text', '')
         sentence_count = params.get('sentence_count', 3)
         threshold = params.get('similarity_threshold', 0.10)
@@ -692,12 +715,16 @@ def main():
         result = algo.generate_summary(text, sentence_count)
 
     output_json = json.dumps(result, ensure_ascii=False, indent=2)
-    
+
     if args.output:
         with open(args.output, 'w', encoding='utf-8') as f:
             f.write(output_json)
     else:
         print(output_json)
+
+    # 出错时返回非零退出码，调用方据此报错，而不是把错误当成摘要
+    if 'error' in result:
+        sys.exit(1)
 
 
 if __name__ == '__main__':

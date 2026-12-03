@@ -110,6 +110,19 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- 测试用内存数据库（MySQL 兼容模式），不需要真实 MySQL -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- jjwt 0.9.x 依赖 javax.xml.bind，JDK 11+ 已移除，需要显式引入 -->
+        <dependency>
+            <groupId>javax.xml.bind</groupId>
+            <artifactId>jaxb-api</artifactId>
+            <version>2.3.1</version>
+        </dependency>
 
         <!-- JSON处理：用于算法结果序列化 -->
         <dependency>

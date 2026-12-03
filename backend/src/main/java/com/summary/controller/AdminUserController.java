@@ -47,7 +47,10 @@ public class AdminUserController {
     /** 修改用户状态（启用/禁用） */
     @PutMapping("/{id}/status")
     @ApiOperation("修改用户状态")
-    public Result<?> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
+    public Result<?> updateStatus(@PathVariable Long id, @RequestParam Integer status,
+                                  javax.servlet.http.HttpServletRequest request) {
+        if (status == null || (status != 0 && status != 1)) return Result.badRequest("状态只能是 0 或 1");
+        if (id.equals(com.summary.common.AuthContext.userId(request))) return Result.badRequest("不能禁用自己的账号");
         User user = new User();
         user.setId(id);
         user.setStatus(status);

@@ -1,14 +1,27 @@
 package com.summary.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.summary.common.AuthContext;
+import com.summary.common.NotFoundException;
 import com.summary.common.Result;
+import com.summary.dto.RegisterDTO;
 import com.summary.entity.AdminApply;
 import com.summary.service.AdminApplyService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletRequest;
+
 /**
- * 管理员注册申请Controller
+ * 管理员申请
+ *
+ * <ul>
+ *   <li>POST /admin-apply/apply        提交申请（白名单，注册页使用）</li>
+ *   <li>GET  /admin-apply/page         申请列表（管理员）</li>
+ *   <li>PUT  /admin-apply/review/{id}  审核（管理员；审核人取自 Token）</li>
+ *   <li>GET/DELETE /admin-apply/{id}   详情 / 删除（管理员）</li>
+ * </ul>
  */
 @RestController
 @RequestMapping("/admin-apply")
@@ -17,73 +30,38 @@ public class AdminApplyController {
     @Autowired
     private AdminApplyService adminApplyService;
 
-    /**
-     * 提交管理员注册申请
-     * POST /api/admin-apply/apply
-     */
     @PostMapping("/apply")
-    public Result<?> apply(@RequestBody AdminApply adminApply) {
-        try {
-            Long id = adminApplyService.apply(adminApply);
-            return Result.success("管理员申请已提交，请等待审核", id);
-        } catch (RuntimeException e) {
-            return Result.error(e.getMessage());
-        }
+    public Result<Long> apply(@Validated @RequestBody RegisterDTO dto) {
+        return Result.success("管理员申请已提交，请等待审核", adminApplyService.apply(dto));
     }
 
-    /**
-     * 审核申请（通过/拒绝）
-     * PUT /api/admin-apply/review/{id}
-     */
     @PutMapping("/review/{id}")
     public Result<?> review(@PathVariable Long id,
                             @RequestParam Integer status,
-                            @RequestParam(required = false) Long reviewerId,
-                            @RequestParam(required = false) String reviewNote) {
-        try {
-            adminApplyService.review(id, status, reviewerId, reviewNote);
-            String msg = status == 1 ? "审核通过，已自动创建管理员账号" : "已拒绝该申请";
-            return Result.success(null, msg);
-        } catch (RuntimeException e) {
-            return Result.error(e.getMessage());
-        }
+                            @RequestParam(required = false) String reviewNote,
+                            HttpServletRequest request) {
+        adminApplyService.review(id, status, AuthContext.userId(request), reviewNote);
+        return Result.success(status == 1 ? "审核通过，已自动创建管理员账号" : "已拒绝该申请", null);
     }
 
-    /**
-     * 分页查询申请列表
-     * GET /api/admin-apply/page
-     */
     @GetMapping("/page")
-    public Result<?> page(@RequestParam(defaultValue = "1") Integer pageNum,
-                          @RequestParam(defaultValue = "10") Integer pageSize,
-                          @RequestParam(required = false) String keyword,
-                          @RequestParam(required = false) Integer status) {
-        IPage<AdminApply> page = adminApplyService.getPage(pageNum, pageSize, keyword, status);
-        return Result.success(page);
+    public Result<IPage<AdminApply>> page(@RequestParam(defaultValue = "1") Integer pageNum,
+                                          @RequestParam(defaultValue = "10") Integer pageSize,
+                                          @RequestParam(required = false) String keyword,
+                                          @RequestParam(required = false) Integer status) {
+        return Result.success(adminApplyService.getPage(pageNum, pageSize, keyword, status));
     }
 
-    /**
-     * 获取申请详情
-     * GET /api/admin-apply/{id}
-     */
     @GetMapping("/{id}")
-    public Result<?> detail(@PathVariable Long id) {
+    public Result<AdminApply> detail(@PathVariable Long id) {
         AdminApply apply = adminApplyService.getById(id);
-        if (apply == null) {
-            return Result.error("记录不存在");
-        }
-        // 密码不返回前端
-        apply.setPassword(null);
+        if (apply == null) throw new NotFoundException("记录不存在");
         return Result.success(apply);
     }
 
-    /**
-     * 删除申请记录
-     * DELETE /api/admin-apply/{id}
-     */
     @DeleteMapping("/{id}")
     public Result<?> delete(@PathVariable Long id) {
         adminApplyService.removeById(id);
-        return Result.success(null, "删除成功");
+        return Result.success("删除成功", null);
     }
 }

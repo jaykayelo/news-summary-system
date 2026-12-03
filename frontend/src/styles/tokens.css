@@ -1,0 +1,353 @@
+/* =====================================================================
+   jaykayelo design tokens — 草稿 v0.2（2026-12-02）
+   风格定位：和纸与墨 · 安静的工程感
+   已定：主强调色瑠璃蓝 indigo；标题与正文均为系统无衬线栈（不再使用宋体）
+   色彩：Radix Colors 3.0（MIT）sand / indigo / amber / jade / ruby，亮暗两套
+         indigo 是主强调；amber 是辅助高亮；jade / ruby 是成功 / 危险状态色
+   字体：全部系统无衬线字体栈，不依赖 Google Fonts / 任何境外 CDN
+   用法：<link rel="stylesheet" href="tokens.css"> ；暗色：<html data-theme="dark">
+         不写 data-theme 时跟随系统 prefers-color-scheme
+   ===================================================================== */
+
+/* ---------- 1. Radix 色阶（亮色，默认） ---------- */
+:root, [data-theme="light"] {
+  --sand-1: #fdfdfc;
+  --sand-2: #f9f9f8;
+  --sand-3: #f1f0ef;
+  --sand-4: #e9e8e6;
+  --sand-5: #e2e1de;
+  --sand-6: #dad9d6;
+  --sand-7: #cfceca;
+  --sand-8: #bcbbb5;
+  --sand-9: #8d8d86;
+  --sand-10: #82827c;
+  --sand-11: #63635e;
+  --sand-12: #21201c;
+  --indigo-1: #fdfdfe;
+  --indigo-2: #f7f9ff;
+  --indigo-3: #edf2fe;
+  --indigo-4: #e1e9ff;
+  --indigo-5: #d2deff;
+  --indigo-6: #c1d0ff;
+  --indigo-7: #abbdf9;
+  --indigo-8: #8da4ef;
+  --indigo-9: #3e63dd;
+  --indigo-10: #3358d4;
+  --indigo-11: #3a5bc7;
+  --indigo-12: #1f2d5c;
+  --amber-1: #fefdfb;
+  --amber-2: #fefbe9;
+  --amber-3: #fff7c2;
+  --amber-4: #ffee9c;
+  --amber-5: #fbe577;
+  --amber-6: #f3d673;
+  --amber-7: #e9c162;
+  --amber-8: #e2a336;
+  --amber-9: #ffc53d;
+  --amber-10: #ffba18;
+  --amber-11: #ab6400;
+  --amber-12: #4f3422;
+  --jade-1: #fbfefd;
+  --jade-2: #f4fbf7;
+  --jade-3: #e6f7ed;
+  --jade-4: #d6f1e3;
+  --jade-5: #c3e9d7;
+  --jade-6: #acdec8;
+  --jade-7: #8bceb6;
+  --jade-8: #56ba9f;
+  --jade-9: #29a383;
+  --jade-10: #26997b;
+  --jade-11: #208368;
+  --jade-12: #1d3b31;
+  --ruby-1: #fffcfd;
+  --ruby-2: #fff7f8;
+  --ruby-3: #feeaed;
+  --ruby-4: #ffdce1;
+  --ruby-5: #ffced6;
+  --ruby-6: #f8bfc8;
+  --ruby-7: #efacb8;
+  --ruby-8: #e592a3;
+  --ruby-9: #e54666;
+  --ruby-10: #dc3b5d;
+  --ruby-11: #ca244d;
+  --ruby-12: #64172b;
+  color-scheme: light;
+  --shadow-color: 33 32 28;
+  --shadow-strength: 1;
+  --grain-opacity: 0.045;
+}
+
+/* ---------- 2. Radix 色阶（暗色：手动） ---------- */
+[data-theme="dark"] {
+  --sand-1: #111110;
+  --sand-2: #191918;
+  --sand-3: #222221;
+  --sand-4: #2a2a28;
+  --sand-5: #31312e;
+  --sand-6: #3b3a37;
+  --sand-7: #494844;
+  --sand-8: #62605b;
+  --sand-9: #6f6d66;
+  --sand-10: #7c7b74;
+  --sand-11: #b5b3ad;
+  --sand-12: #eeeeec;
+  --indigo-1: #11131f;
+  --indigo-2: #141726;
+  --indigo-3: #182449;
+  --indigo-4: #1d2e62;
+  --indigo-5: #253974;
+  --indigo-6: #304384;
+  --indigo-7: #3a4f97;
+  --indigo-8: #435db1;
+  --indigo-9: #3e63dd;
+  --indigo-10: #5472e4;
+  --indigo-11: #9eb1ff;
+  --indigo-12: #d6e1ff;
+  --amber-1: #16120c;
+  --amber-2: #1d180f;
+  --amber-3: #302008;
+  --amber-4: #3f2700;
+  --amber-5: #4d3000;
+  --amber-6: #5c3d05;
+  --amber-7: #714f19;
+  --amber-8: #8f6424;
+  --amber-9: #ffc53d;
+  --amber-10: #ffd60a;
+  --amber-11: #ffca16;
+  --amber-12: #ffe7b3;
+  --jade-1: #0d1512;
+  --jade-2: #121c18;
+  --jade-3: #0f2e22;
+  --jade-4: #0b3b2c;
+  --jade-5: #114837;
+  --jade-6: #1b5745;
+  --jade-7: #246854;
+  --jade-8: #2a7e68;
+  --jade-9: #29a383;
+  --jade-10: #27b08b;
+  --jade-11: #1fd8a4;
+  --jade-12: #adf0d4;
+  --ruby-1: #191113;
+  --ruby-2: #1e1517;
+  --ruby-3: #3a141e;
+  --ruby-4: #4e1325;
+  --ruby-5: #5e1a2e;
+  --ruby-6: #6f2539;
+  --ruby-7: #883447;
+  --ruby-8: #b3445a;
+  --ruby-9: #e54666;
+  --ruby-10: #ec5a72;
+  --ruby-11: #ff949d;
+  --ruby-12: #fed2e1;
+  color-scheme: dark;
+  --shadow-color: 0 0 0;
+  --shadow-strength: 0.5;
+  --grain-opacity: 0.07;
+}
+
+/* ---------- 3. Radix 色阶（暗色：跟随系统，除非显式 data-theme="light"） ---------- */
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) {
+  --sand-1: #111110;
+  --sand-2: #191918;
+  --sand-3: #222221;
+  --sand-4: #2a2a28;
+  --sand-5: #31312e;
+  --sand-6: #3b3a37;
+  --sand-7: #494844;
+  --sand-8: #62605b;
+  --sand-9: #6f6d66;
+  --sand-10: #7c7b74;
+  --sand-11: #b5b3ad;
+  --sand-12: #eeeeec;
+  --indigo-1: #11131f;
+  --indigo-2: #141726;
+  --indigo-3: #182449;
+  --indigo-4: #1d2e62;
+  --indigo-5: #253974;
+  --indigo-6: #304384;
+  --indigo-7: #3a4f97;
+  --indigo-8: #435db1;
+  --indigo-9: #3e63dd;
+  --indigo-10: #5472e4;
+  --indigo-11: #9eb1ff;
+  --indigo-12: #d6e1ff;
+  --amber-1: #16120c;
+  --amber-2: #1d180f;
+  --amber-3: #302008;
+  --amber-4: #3f2700;
+  --amber-5: #4d3000;
+  --amber-6: #5c3d05;
+  --amber-7: #714f19;
+  --amber-8: #8f6424;
+  --amber-9: #ffc53d;
+  --amber-10: #ffd60a;
+  --amber-11: #ffca16;
+  --amber-12: #ffe7b3;
+  --jade-1: #0d1512;
+  --jade-2: #121c18;
+  --jade-3: #0f2e22;
+  --jade-4: #0b3b2c;
+  --jade-5: #114837;
+  --jade-6: #1b5745;
+  --jade-7: #246854;
+  --jade-8: #2a7e68;
+  --jade-9: #29a383;
+  --jade-10: #27b08b;
+  --jade-11: #1fd8a4;
+  --jade-12: #adf0d4;
+  --ruby-1: #191113;
+  --ruby-2: #1e1517;
+  --ruby-3: #3a141e;
+  --ruby-4: #4e1325;
+  --ruby-5: #5e1a2e;
+  --ruby-6: #6f2539;
+  --ruby-7: #883447;
+  --ruby-8: #b3445a;
+  --ruby-9: #e54666;
+  --ruby-10: #ec5a72;
+  --ruby-11: #ff949d;
+  --ruby-12: #fed2e1;
+  color-scheme: dark;
+  --shadow-color: 0 0 0;
+  --shadow-strength: 0.5;
+  --grain-opacity: 0.07;
+}
+}
+
+/* ---------- 4. 语义色（组件只用这一层） ---------- */
+:root {
+  /* 背景层级：页面 → 面板 → 悬浮 */
+  --bg:            var(--sand-1);
+  --bg-subtle:     var(--sand-2);
+  --surface:       var(--sand-3);   /* 卡片、输入框底 */
+  --surface-hover: var(--sand-4);
+  --surface-active:var(--sand-5);
+  /* 边框 */
+  --border:        var(--sand-6);
+  --border-strong: var(--sand-7);
+  --border-focus:  var(--indigo-8);
+  /* 文字 */
+  --text:          var(--sand-12);  /* 标题、正文 */
+  --text-muted:    var(--sand-11);  /* 次要说明 */
+  --text-faint:    var(--sand-10);  /* 占位、脚注（仅限大字或装饰） */
+  /* 主强调：瑠璃（indigo） */
+  --accent:        var(--indigo-9);
+  --accent-hover:  var(--indigo-10);
+  --accent-soft:   var(--indigo-3);
+  --accent-soft-hover: var(--indigo-4);
+  --accent-text:   var(--indigo-11);
+  --on-accent:     #ffffff;
+  /* 辅助强调：琥珀（amber），用于高亮、标签、数字 */
+  --warm:          var(--amber-9);
+  --warm-soft:     var(--amber-3);
+  --warm-text:     var(--amber-11);
+  /* 状态 */
+  --success:       var(--jade-9);   --success-soft: var(--jade-3);  --success-text: var(--jade-11);
+  --danger:        var(--ruby-9);   --danger-soft:  var(--ruby-3);  --danger-text:  var(--ruby-11);
+  --info:          var(--indigo-9); --info-soft:    var(--indigo-3);
+  --warning:       var(--amber-9);  --warning-soft: var(--amber-3);
+
+  /* 和色渐变（用于 Hero 背景、卡片封面；纯装饰，别放文字在高对比交界处） */
+  --gradient-washi: linear-gradient(180deg, var(--amber-3) 0%, var(--sand-2) 55%, var(--bg) 100%);
+  --gradient-ruri:  linear-gradient(180deg, var(--indigo-9) 0%, var(--indigo-5) 55%, var(--sand-3) 100%);
+  --gradient-seiji: linear-gradient(180deg, var(--jade-9) 0%, var(--jade-4) 55%, var(--sand-2) 100%);
+  --gradient-kohaku:linear-gradient(180deg, var(--amber-9) 0%, var(--amber-5) 55%, var(--sand-2) 100%);
+  /* 颗粒质感：叠在渐变上，模拟纸张/胶片（SVG 内联，无外链） */
+  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- 5. 字体 ---------- */
+:root {
+  /* 正文与标题共用系统无衬线栈：中文优先苹方/鸿蒙/微软雅黑；Noto 兜底（Linux）
+     v0.2 已定：标题不用宋体/衬线 */
+  --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC",
+               "MiSans", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  --font-heading: var(--font-sans);
+  /* 兼容别名：旧代码若仍写 var(--font-serif)，会落到无衬线栈，而不是宋体 */
+  --font-serif: var(--font-sans);
+  /* 标签、数字、代码：等宽，是整套风格的「工程感」来源 */
+  --font-mono:  ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas,
+                "Noto Sans Mono CJK SC", monospace;
+
+  /* 字号（rem，基准 16px）。display 用 clamp 做流式缩放 */
+  --text-xs:   0.75rem;    /* 12 标签、脚注 */
+  --text-sm:   0.875rem;   /* 14 次要文字、按钮小号 */
+  --text-base: 1rem;       /* 16 正文 */
+  --text-lg:   1.125rem;   /* 18 引导段 */
+  --text-xl:   1.25rem;    /* 20 小标题 */
+  --text-2xl:  1.5rem;     /* 24 h3 */
+  --text-3xl:  clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);   /* h2 */
+  --text-4xl:  clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);   /* h1 */
+  --text-5xl:  clamp(2.75rem, 1.8rem + 4vw, 4.5rem);      /* Hero display */
+
+  --leading-tight: 1.2;    /* 大标题 */
+  --leading-snug:  1.4;    /* 小标题、卡片 */
+  --leading-body:  1.75;   /* 中文正文需要比英文更松 */
+  --tracking-tight: -0.02em;  /* 仅英文/数字大标题；中文不要负字距 */
+  --tracking-label: 0.08em;   /* 等宽小标签（大写英文） */
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
+}
+
+/* ---------- 6. 间距 / 圆角 / 阴影 / 布局 ---------- */
+:root {
+  /* 4px 基准间距 */
+  --space-0: 0;
+  --space-1: 0.25rem;  --space-2: 0.5rem;   --space-3: 0.75rem;  --space-4: 1rem;
+  --space-5: 1.5rem;   --space-6: 2rem;     --space-7: 3rem;     --space-8: 4rem;
+  --space-9: 6rem;     --space-10: 8rem;
+  --section-y: clamp(4rem, 3rem + 5vw, 8rem);  /* 区块上下留白：大方留白是该风格的核心 */
+
+  --radius-xs: 4px;  --radius-sm: 6px;  --radius-md: 10px;  --radius-lg: 14px;  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* 阴影：暖色、低透明度、分层。暗色模式下阴影更重但仍克制 */
+  --shadow-1: 0 1px 2px rgb(var(--shadow-color) / calc(0.06 * var(--shadow-strength)));
+  --shadow-2: 0 2px 8px rgb(var(--shadow-color) / calc(0.06 * var(--shadow-strength))),
+              0 1px 2px rgb(var(--shadow-color) / calc(0.05 * var(--shadow-strength)));
+  --shadow-3: 0 12px 32px -8px rgb(var(--shadow-color) / calc(0.12 * var(--shadow-strength))),
+              0 2px 6px rgb(var(--shadow-color) / calc(0.06 * var(--shadow-strength)));
+  --ring: 0 0 0 3px color-mix(in srgb, var(--indigo-8) 45%, transparent);
+
+  /* 布局网格：12 列 */
+  --container: 1120px;      /* 内容最大宽 */
+  --container-narrow: 720px;/* 简历/文章 */
+  --reading: 36em;          /* 中文正文行宽，约 36 字/行 */
+  --gutter: clamp(1rem, 0.5rem + 2vw, 1.5rem);
+  --grid-cols: 12;
+  --nav-h: 3.5rem;
+  --bp-sm: 640px; --bp-md: 768px; --bp-lg: 1024px; --bp-xl: 1280px; /* 仅供参考，CSS 变量不能用在 @media */
+}
+
+/* ---------- 7. 动效（命名） ---------- */
+:root {
+  --ease-out-soft:  cubic-bezier(0.22, 1, 0.36, 1);   /* 默认进场：先快后缓，像纸落下 */
+  --ease-in-out:    cubic-bezier(0.65, 0, 0.35, 1);   /* 切换 */
+  --ease-spring-lite: cubic-bezier(0.34, 1.3, 0.64, 1);/* 轻微回弹，仅用于小控件 */
+  --dur-instant: 90ms;   /* 按下反馈 */
+  --dur-fast:    160ms;  /* hover、颜色变化 */
+  --dur-base:    280ms;  /* 卡片、菜单 */
+  --dur-slow:    560ms;  /* 区块进场 */
+  --dur-slower:  900ms;  /* Hero 首屏 */
+  --stagger:     70ms;   /* 依次浮现的间隔 */
+}
+
+/* 命名动画：fade-rise / soft-line / ink-bleed / lift / breathe（用法见 Page） */
+@keyframes fade-rise  { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes soft-line  { from { opacity: 0; filter: blur(4px); transform: translateY(6px); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes ink-bleed  { from { opacity: 0; filter: blur(10px); letter-spacing: 0.06em; } to { opacity: 1; filter: none; letter-spacing: inherit; } }
+@keyframes breathe    { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes draw-line  { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+.motion-fade-rise { animation: fade-rise var(--dur-slow) var(--ease-out-soft) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.motion-soft-line { animation: soft-line var(--dur-slow) var(--ease-out-soft) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.motion-ink-bleed { animation: ink-bleed var(--dur-slower) var(--ease-out-soft) both; }
+.motion-breathe   { animation: breathe 3.2s var(--ease-in-out) infinite; }
+.motion-lift      { transition: transform var(--dur-base) var(--ease-out-soft), box-shadow var(--dur-base) var(--ease-out-soft); }
+.motion-lift:hover { transform: translateY(-3px); box-shadow: var(--shadow-3); }
+
+/* 无障碍：用户要求减少动效时，一律关掉位移/模糊类动画 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+                           transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
