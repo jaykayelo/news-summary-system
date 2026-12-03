@@ -35,9 +35,7 @@
           </el-form-item>
         </el-form>
         <div class="text-meta">
-          <span class="jk-tag" :class="{ 'jk-tag--warm': lengthState === 'short' || lengthState === 'long' }">
-            {{ text.length }} / {{ MAX_LEN }} 字
-          </span>
+          <span class="jk-tag">{{ text.length }} / {{ MAX_LEN }} 字</span>
           <span v-if="category" class="jk-tag jk-tag--ok">类别 · {{ category }}</span>
           <span v-if="sourceNote" class="text-source">{{ sourceNote }}</span>
         </div>
