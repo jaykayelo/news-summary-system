@@ -248,8 +248,9 @@
   --info:          var(--indigo-9); --info-soft:    var(--indigo-3);
   --warning:       var(--amber-9);  --warning-soft: var(--amber-3);
 
-  /* 和色渐变（用于 Hero 背景、卡片封面；纯装饰，别放文字在高对比交界处） */
-  --gradient-washi: linear-gradient(180deg, var(--amber-3) 0%, var(--sand-2) 55%, var(--bg) 100%);
+  /* 和色渐变（用于 Hero 背景、卡片封面；纯装饰，别放文字在高对比交界处）
+     washi：封面与问候卡的纸面洗，跟主强调同一套瑠璃蓝；亮暗都走当前主题的 indigo 色阶 */
+  --gradient-washi: linear-gradient(180deg, var(--indigo-4) 0%, var(--indigo-2) 55%, var(--bg) 100%);
   --gradient-ruri:  linear-gradient(180deg, var(--indigo-9) 0%, var(--indigo-5) 55%, var(--sand-3) 100%);
   --gradient-seiji: linear-gradient(180deg, var(--jade-9) 0%, var(--jade-4) 55%, var(--sand-2) 100%);
   --gradient-kohaku:linear-gradient(180deg, var(--amber-9) 0%, var(--amber-5) 55%, var(--sand-2) 100%);

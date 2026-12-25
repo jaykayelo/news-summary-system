@@ -1,5 +1,5 @@
 <template>
-  <AppShell eyebrow="generate" title="生成摘要" lead="粘贴正文、上传文件或抓取网址，三种方式最后都汇到同一个正文框，确认后再生成。">
+  <AppShell eyebrow="generate" title="生成摘要">
     <div class="home-grid">
       <section class="jk-card input-card motion-fade-rise" style="--i:1">
         <el-tabs v-model="activeTab">
@@ -35,9 +35,7 @@
           </el-form-item>
         </el-form>
         <div class="text-meta">
-          <span class="jk-tag" :class="{ 'jk-tag--warm': lengthState === 'short' || lengthState === 'long' }">
-            {{ text.length }} / {{ MAX_LEN }} 字
-          </span>
+          <span class="jk-tag">{{ text.length }} / {{ MAX_LEN }} 字</span>
           <span v-if="category" class="jk-tag jk-tag--ok">类别 · {{ category }}</span>
           <span v-if="sourceNote" class="text-source">{{ sourceNote }}</span>
         </div>
@@ -48,23 +46,48 @@
           <p class="jk-eyebrow">parameters</p>
           <h3 class="side-title">算法参数</h3>
           <div class="param">
-            <label>摘要句数 <span class="mono">{{ params.sentenceCount }}</span></label>
+            <div class="param-head">
+              <span class="param-name">摘要句数
+                <ParamTip label="摘要句数说明" text="按得分从高到低取出这么多句，再按原文顺序拼成摘要。句数越大，摘要越长。" />
+              </span>
+              <span class="mono">{{ params.sentenceCount }}</span>
+            </div>
             <el-slider v-model="params.sentenceCount" :min="1" :max="10" :step="1" show-stops />
           </div>
           <div class="param">
-            <label>相似度阈值 θ <span class="mono">{{ params.similarityThreshold.toFixed(2) }}</span></label>
+            <div class="param-head">
+              <span class="param-name">相似度阈值 θ
+                <ParamTip label="相似度阈值说明" text="两句按 TF-IDF 余弦相似度比较。只有不低于 θ 的一对才会在句图里连边，并互相传递得分。θ 越高，连上的句子越少。" />
+              </span>
+              <span class="mono">{{ params.similarityThreshold.toFixed(2) }}</span>
+            </div>
             <el-slider v-model="params.similarityThreshold" :min="0" :max="0.5" :step="0.01" />
           </div>
           <div class="param">
-            <label>阻尼系数 d <span class="mono">{{ params.dampingFactor.toFixed(2) }}</span></label>
+            <div class="param-head">
+              <span class="param-name">阻尼系数 d
+                <ParamTip label="阻尼系数说明" text="迭代时，一句的得分有 d 的比例来自相邻句子，剩下的 1−d 是均匀基础分。d 越大，越看重图里的邻居。默认 0.85。" />
+              </span>
+              <span class="mono">{{ params.dampingFactor.toFixed(2) }}</span>
+            </div>
             <el-slider v-model="params.dampingFactor" :min="0.5" :max="0.99" :step="0.01" />
           </div>
           <div class="param">
-            <label>标题句权重 <span class="mono">×{{ params.titleWeight.toFixed(1) }}</span></label>
+            <div class="param-head">
+              <span class="param-name">标题句权重
+                <ParamTip label="标题句权重说明" text="算法把正文第一句当作标题句。权重大于 1 时，会给这句加上位置分，排序时更占优。默认 ×1.5。" />
+              </span>
+              <span class="mono">×{{ params.titleWeight.toFixed(1) }}</span>
+            </div>
             <el-slider v-model="params.titleWeight" :min="1" :max="3" :step="0.1" />
           </div>
           <div class="param">
-            <label>首段 / 末段权重 <span class="mono">×{{ params.firstParaWeight.toFixed(1) }} / ×{{ params.lastParaWeight.toFixed(1) }}</span></label>
+            <div class="param-head">
+              <span class="param-name">首段 / 末段权重
+                <ParamTip label="首段与末段权重说明" text="上面的滑块是首段（第一句除外），下面的滑块是末段。权重大于 1 时，这些位置的句子会加上位置分。默认首段 ×1.3、末段 ×1.1。" />
+              </span>
+              <span class="mono">×{{ params.firstParaWeight.toFixed(1) }} / ×{{ params.lastParaWeight.toFixed(1) }}</span>
+            </div>
             <el-slider v-model="params.firstParaWeight" :min="1" :max="3" :step="0.1" />
             <el-slider v-model="params.lastParaWeight" :min="1" :max="3" :step="0.1" />
           </div>
@@ -88,6 +111,7 @@ import { ref, reactive, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AppShell from '../components/AppShell.vue'
+import ParamTip from '../components/ParamTip.vue'
 import request from '../utils/request'
 import { detectCategory } from '../utils/category'
 
@@ -209,7 +233,9 @@ const generate = async () => {
 .side { display: grid; gap: var(--space-4); position: sticky; top: calc(var(--nav-h) + var(--space-4)); }
 .side-title { font-size: var(--text-xl); margin: var(--space-1) 0 var(--space-4); }
 .param { margin-bottom: var(--space-3); }
-.param label { display: flex; justify-content: space-between; font-size: var(--text-sm); color: var(--text-muted); }
+.param-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2);
+              font-size: var(--text-sm); color: var(--text-muted); }
+.param-name { display: inline-flex; align-items: center; min-width: 0; }
 .mono { font-family: var(--font-mono); color: var(--text); }
 .reset { width: 100%; }
 .actions { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-3); }
