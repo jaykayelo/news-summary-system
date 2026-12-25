@@ -1,19 +1,20 @@
 package com.summary.config;
 
+import com.summary.common.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import com.summary.common.JwtUtil;
-//import com.summary.interceptor.JwtInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import javax.annotation.PostConstruct;
+
 /**
- * Web MVC配置类
+ * Web MVC配置类：跨域、JWT拦截器注册（对应论文§5.3节：接口访问控制）
  *
- * <p>配置跨域、JWT拦截器注册等
- * <p>对应论文§5.3节：接口访问控制
+ * <p>注意：拦截路径是相对 context-path（/api）之后的路径。
+ * 旧版写的 "/api/**" 永远匹配不到，导致拦截器从未生效。
  */
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
@@ -24,23 +25,23 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Value("${jwt.expiration}")
     private long jwtExpiration;
 
-    @Autowired
-    private JwtInterceptor jwtInterceptor;  // 🌟 注入 JWT 拦截器
+    /** 允许跨域的前端来源，逗号分隔（默认本机 Vite 开发端口） */
+    @Value("${app.cors.allowed-origins:http://localhost:8089,http://127.0.0.1:8089,http://localhost:5173}")
+    private String[] allowedOrigins;
 
-    /**
-     * 初始化JWT工具类的密钥
-     */
+    @Autowired
+    private JwtInterceptor jwtInterceptor;
+
+    /** 启动时把配置文件里的密钥注入 JwtUtil（旧版缺少 @PostConstruct，从未执行） */
+    @PostConstruct
     public void init() {
         JwtUtil.init(jwtSecret, jwtExpiration);
     }
 
-    /**
-     * 跨域配置（允许前端Vue项目访问）
-     */
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOriginPatterns("*")
+                .allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true)
@@ -48,34 +49,19 @@ public class WebMvcConfig implements WebMvcConfigurer {
     }
 
     /**
-     * 注册JWT拦截器
-     *
-     * <p>白名单路径不需要认证：
-     * <ul>
-     *   <li>/api/auth/* - 登录/注册</li>
-     *   <li>/api/history/** - 历史记录（已放行）</li>
-     *   <li>/api/core/summarize - 摘要生成（已放行）</li>
-     *   <li>API文档相关 - 放行</li>
-     * </ul>
+     * 白名单只保留：登录、注册、管理员申请提交、已发布公告、错误页。
+     * 摘要生成、历史记录、抓取等全部需要登录。
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // 🌟 注册 JWT 拦截器
         registry.addInterceptor(jwtInterceptor)
-                .addPathPatterns("/api/**")                    // 拦截所有 API
+                .addPathPatterns("/**")
                 .excludePathPatterns(
-                        "/api/auth/login",                     // 登录接口
-                        "/api/auth/register",                  // 注册接口
-                        "/api/auth/captcha",                   // 验证码
-                        "/api/doc.html",                       // Knife4j文档
-                        "/api/swagger-resources/**",
-                        "/api/webjars/**",
-                        "/api/v2/api-docs",
-                        "/api/v2/api-docs-ext",
-                        "/api/favicon.ico",
-                        "/api/druid/**",                       // Druid监控
-                        "/api/history/**",                     // 历史记录接口
-                        "/api/core/summarize"                  // 摘要生成接口
+                        "/auth/login",
+                        "/auth/register",
+                        "/admin-apply/apply",
+                        "/announcement/list",
+                        "/error"
                 );
     }
 }

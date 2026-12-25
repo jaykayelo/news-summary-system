@@ -5,13 +5,13 @@
       <div class="header-left">
         <el-icon class="title-icon"><Setting /></el-icon>
         <span class="title-text">系统管理</span>
-        <span class="subtitle-text">后台管理中心</span>
+        <span class="subtitle-text">admin console</span>
       </div>
       <div class="header-right">
         <el-button round class="nav-btn" @click="router.push('/home')">
           <el-icon><HomeFilled /></el-icon> 返回首页
         </el-button>
-        <el-button round type="danger" plain class="nav-btn logout-btn" @click="router.push('/login')">
+        <el-button round type="danger" plain class="nav-btn logout-btn" @click="logout">
           <el-icon><SwitchButton /></el-icon> 退出登录
         </el-button>
       </div>
@@ -243,7 +243,7 @@
 
           <!-- 批量导入违禁词弹窗 -->
           <el-dialog v-model="batchBannedVisible" title="批量导入违禁词" width="500px" :close-on-click-modal="false">
-            <p style="color:#909399;margin-bottom:12px">每行一个违禁词，支持批量粘贴：</p>
+            <p style="color:var(--text-muted);margin-bottom:12px">每行一个违禁词，支持批量粘贴：</p>
             <el-input v-model="batchBannedText" type="textarea" :rows="8" placeholder="暴力&#10;色情&#10;赌博&#10;毒品&#10;...（每行一个）" />
             <template #footer>
               <el-button @click="batchBannedVisible = false">取消</el-button>
@@ -347,72 +347,6 @@
           </div>
         </el-tab-pane>
 
-        <!-- 🌟 Tab 8: 系统设置 / AI配置 -->
-        <el-tab-pane name="system-settings">
-          <template #label>
-            <span class="tab-label"><el-icon><Tools /></el-icon> 系统设置</span>
-          </template>
-
-          <div class="settings-container">
-            <h3 class="settings-title">🤖 AI 接口配置</h3>
-            <p class="settings-desc">配置 AI 大模型接口后，可启用智能摘要增强、自动评分等功能（API Key 请联系管理员获取）</p>
-
-            <el-card class="setting-card" shadow="never">
-              <el-form :model="aiConfig" label-width="130px" style="max-width:600px">
-                <el-form-item label="启用 AI 增强">
-                  <el-switch v-model="aiConfig.enabled" active-text="开启" inactive-text="关闭" />
-                  <span class="form-tip">开启后将使用 AI 对 TextRank 结果进行二次优化</span>
-                </el-form-item>
-                <el-form-item label="API 提供商">
-                  <el-select v-model="aiConfig.provider" placeholder="选择AI服务商" :disabled="!aiConfig.enabled">
-                    <el-option label="DeepSeek (推荐)" value="deepseek" />
-                    <el-option label="OpenAI (GPT-4)" value="openai" />
-                    <el-option label="智谱 AI (GLM-4)" value="zhipu" />
-                    <el-option label="百度文心一言" value="baidu" />
-                    <el-option label="阿里通义千问" value="aliyun" />
-                  </el-select>
-                </el-form-item>
-                <el-form-item label="API Key">
-                  <el-input v-model="aiConfig.apiKey" placeholder="请输入 API Key（后续由管理员提供）"
-                    show-password :disabled="!aiConfig.enabled" style="width:400px" />
-                </el-form-item>
-                <el-form-item label="API 地址">
-                  <el-input v-model="aiConfig.apiUrl" placeholder="切换上方提供商自动填充"
-                    :disabled="!aiConfig.enabled" style="width:400px" />
-                </el-form-item>
-                <el-form-item label="模型名称">
-                  <el-input v-model="aiConfig.model" placeholder="deepseek-chat / gpt-4o-mini 等"
-                    :disabled="!aiConfig.enabled" style="width:300px" />
-                </el-form-item>
-                <el-form-item>
-                  <el-button type="primary" @click="saveAiConfig" :loading="aiSaving" :disabled="!aiConfig.enabled">保存配置</el-button>
-                  <el-button @click="testAiConnection" :loading="aiTesting" :disabled="!aiConfig.enabled || !aiConfig.apiKey">测试连接</el-button>
-                </el-form-item>
-              </el-form>
-            </el-card>
-
-            <el-divider />
-
-            <h3 class="settings-title">⚙️ 系统参数</h3>
-            <el-card class="setting-card" shadow="never">
-              <el-form :model="sysConfig" label-width="160px" style="max-width:600px">
-                <el-form-item label="默认摘要句数">
-                  <el-input-number v-model="sysConfig.defaultSentenceCount" :min="1" :max="10" />
-                </el-form-item>
-                <el-form-item label="相似度阈值">
-                  <el-slider v-model="sysConfig.similarityThreshold" :min="0.01" :max="0.5" :step="0.01" show-input :input-size="small" style="width:350px" />
-                </el-form-item>
-                <el-form-item label="阻尼系数">
-                  <el-slider v-model="sysConfig.dampingFactor" :min="0.5" :max="0.99" :step="0.01" show-input :input-size="small" style="width:350px" />
-                </el-form-item>
-                <el-form-item>
-                  <el-button type="success" @click="saveSysConfig">保存参数</el-button>
-                </el-form-item>
-              </el-form>
-            </el-card>
-          </div>
-        </el-tab-pane>
-
       </el-tabs>
 
       <!-- 🌟 公告编辑弹窗 -->
@@ -444,13 +378,23 @@
   </template>
 
   <script setup>
+import { clearSession } from '../utils/auth'
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Setting, User, Document, Bell, Reading, Plus, Upload, SwitchButton, HomeFilled, CircleClose, Download, Lock, Edit, Delete, Stamp, List, Tools } from '@element-plus/icons-vue'
+import { Search, Setting, User, Document, Bell, Reading, Plus, Upload, SwitchButton, HomeFilled, CircleClose, Download, Lock, Edit, Delete, Stamp, List } from '@element-plus/icons-vue'
 import request from '../utils/request'
 
 const router = useRouter()
+
+const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const formatTime = (t) => {
+  if (!t) return '-'
+  const d = new Date(String(t).replace(' ', 'T'))
+  if (Number.isNaN(d.getTime())) return String(t)
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
 const activeTab = ref('users')
 
 // ====== 违禁词管理 ======
@@ -580,7 +524,7 @@ const exportBannedWords = async () => {
     <body>
       <table border="1" style="border-collapse: collapse; width: 100%;">
         <thead>
-          <tr style="background-color: #f2f2f2;">
+          <tr style="background-color: #f1f0ef;">
             <th>ID</th><th>违禁词</th><th>创建时间</th>
           </tr>
         </thead>
@@ -850,15 +794,22 @@ const fetchApplies = async () => {
 // 审核操作（通过/拒绝）
 const handleReview = async (row, status) => {
   const action = status === 1 ? '通过' : '拒绝'
+  let reviewNote
   try {
-    await El.confirm(`确定${action}用户「${row.username}」的管理员申请？`, '审核确认', {
-      confirmButtonText: `确定${action}`,
-      cancelButtonText: '取消',
-      type: status === 1 ? 'success' : 'warning'
-    })
-    const res = await request.put(`/admin-apply/review/${row.id}`, null, {
-      params: { status, reviewerId: localStorage.getItem('user_id') }
-    })
+    if (status === 1) {
+      await ElMessageBox.confirm(`确定通过用户「${row.username}」的管理员申请？`, '审核确认', {
+        confirmButtonText: '确定通过', cancelButtonText: '取消', type: 'success'
+      })
+    } else {
+      const { value } = await ElMessageBox.prompt(`拒绝用户「${row.username}」的申请，可填写原因（申请人登录时可见）`, '审核确认', {
+        confirmButtonText: '确定拒绝', cancelButtonText: '取消', inputPlaceholder: '拒绝原因（选填，≤200 字）',
+        inputValidator: (v) => !v || v.length <= 200 || '最多 200 字'
+      })
+      reviewNote = value || undefined
+    }
+  } catch { return }
+  try {
+    const res = await request.put(`/admin-apply/review/${row.id}`, null, { params: { status, reviewNote } })
     if (res.data.code === 200) {
       ElMessage.success(res.data.message || `${action}成功`)
       fetchApplies()
@@ -866,7 +817,7 @@ const handleReview = async (row, status) => {
       ElMessage.error(res.data.message || '操作失败')
     }
   } catch (err) {
-    if (err !== 'cancel') console.error(err)
+    console.error(err)
   }
 }
 
@@ -875,7 +826,8 @@ const showApplyDetail = async (row) => {
   try {
     const res = await request.get(`/admin-apply/${row.id}`)
     if (res.data.code === 200) {
-      const d = res.data.data
+      const raw = res.data.data
+      const d = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, typeof v === 'string' ? escapeHtml(v) : v]))
       ElMessageBox.alert(
         `<div style="line-height:1.8">
           <p><b>用户名：</b>${d.username}</p>
@@ -883,7 +835,7 @@ const showApplyDetail = async (row) => {
           <p><b>真实姓名：</b>${d.realName || '-'}</p>
           <p><b>申请理由：</b>${d.reason || '-'}</p>
           <p><b>状态：</b>${d.status === 0 ? '待审核' : d.status === 1 ? '已通过' : '已拒绝'}</p>
-          <p><b>申请时间：</b>${formatTime(d.applyTime)}</p>
+          <p><b>申请时间：</b>${escapeHtml(formatTime(raw.applyTime))}</p>
           ${d.reviewNote ? `<p><b>审核备注：</b>${d.reviewNote}</p>` : ''}
         </div>`,
         '申请详情',
@@ -896,7 +848,7 @@ const showApplyDetail = async (row) => {
 // 删除申请记录
 const deleteApply = async (id) => {
   try {
-    await El.confirm('确定删除该申请记录？', '提示', { type: 'warning' })
+    await ElMessageBox.confirm('确定删除该申请记录？', '提示', { type: 'warning' })
     const res = await request.delete(`/admin-apply/${id}`)
     if (res.data.code === 200) {
       ElMessage.success('删除成功')
@@ -955,69 +907,6 @@ const getLogActionTag = (action) => {
   return map[action] || 'info'
 }
 
-// ========== 🌟 系统设置 / AI 配置 ==========
-const aiConfig = reactive({
-  enabled: false,
-  provider: 'deepseek',
-  apiKey: '',
-  apiUrl: 'https://api.deepseek.com/v1/chat/completions',
-  model: 'deepseek-chat'
-})
-const aiSaving = ref(false)
-const aiTesting = ref(false)
-
-const sysConfig = reactive({
-  defaultSentenceCount: 3,
-  similarityThreshold: 0.10,
-  dampingFactor: 0.85
-})
-
-// 从 localStorage 加载已保存的配置
-const loadSavedConfig = () => {
-  try {
-    const savedAi = JSON.parse(localStorage.getItem('aiConfig') || '{}')
-    if (Object.keys(savedAi).length > 0) Object.assign(aiConfig, savedAi)
-    const savedSys = JSON.parse(localStorage.getItem('sysConfig') || '{}')
-    if (Object.keys(savedSys).length > 0) Object.assign(sysConfig, savedSys)
-  } catch (e) { /* ignore */ }
-}
-
-const saveAiConfig = () => {
-  aiSaving.value = true
-  setTimeout(() => {
-    localStorage.setItem('aiConfig', JSON.stringify(aiConfig))
-    ElMessage.success('AI 配置已保存（API Key 待填入）')
-    aiSaving.value = false
-  }, 600)
-}
-
-// 🌟 切换 AI 提供商时自动填充默认地址和模型
-watch(() => aiConfig.provider, (val) => {
-  const presets = {
-    deepseek: { apiUrl: 'https://api.deepseek.com/v1/chat/completions', model: 'deepseek-chat' },
-    openai:   { apiUrl: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
-    zhipu:    { apiUrl: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', model: 'glm-4-flash' },
-    baidu:    { apiUrl: 'https://qianfan.baidubce.com/v2/chat/completions', model: 'ernie-speed-128k' },
-    aliyun:   { apiUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', model: 'qwen-plus' },
-  }
-  if (presets[val]) {
-    Object.assign(aiConfig, presets[val])
-  }
-})
-
-const testAiConnection = () => {
-  aiTesting.value = true
-  setTimeout(() => {
-    aiTesting.value = false
-    ElMessage.warning('API Key 尚未配置，请在获取 Key 后再测试连接')
-  }, 1200)
-}
-
-const saveSysConfig = () => {
-  localStorage.setItem('sysConfig', JSON.stringify(sysConfig))
-  ElMessage.success('系统参数已保存')
-}
-
 // ==================== 初始化 ====================
 onMounted(() => {
   fetchUsers()
@@ -1028,8 +917,14 @@ onMounted(() => {
   fetchBannedWords() // 🌟 加载违禁词列表
   fetchApplies() // 加载管理员申请列表
   fetchLogs() // 🌟 加载操作日志
-  loadSavedConfig() // 🌟 加载已保存的系统配置
 })
+
+// 退出：清掉本地登录状态再回登录页
+const logout = () => {
+  ElMessageBox.confirm('确定退出登录吗？', '退出', { confirmButtonText: '退出', cancelButtonText: '取消', type: 'warning' })
+    .then(() => { clearSession(); router.replace('/login'); ElMessage.success('已退出登录') })
+    .catch(() => {})
+}
 
 // 🌟 切换 Tab 时自动加载数据
 watch(activeTab, (newVal) => {
@@ -1040,69 +935,40 @@ watch(activeTab, (newVal) => {
 </script>
 
 <style scoped>
-.admin-container {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 24px;
-  box-sizing: border-box;
-  overflow-y: auto;
-}
+/* 管理后台：与用户端同一套 和纸与墨 token */
+.admin-container { min-height: 100vh; display: flex; flex-direction: column; gap: var(--space-5);
+                   padding: var(--space-5) var(--gutter) var(--space-8); max-width: 1280px; margin: 0 auto; }
 
 /* 顶部导航 */
-.header-card {
-  background: rgba(255,255,255,0.96);
-  border-radius: 14px;
-  padding: 18px 30px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-  margin-bottom: 20px;
-}
-.header-left { display: flex; align-items: center; gap: 12px; border-left: 3px solid #f56c6c; padding-left: 14px; }
-.header-right { display: flex; gap: 12px; }
-.title-icon { font-size: 26px; color: #f56c6c; }
-.title-text { font-size: 22px; font-weight: 700; color: #303133; }
-.subtitle-text { font-size: 13px; color: #909399; margin-left: 8px; }
+.header-card { position: sticky; top: var(--space-3); z-index: 5; display: flex; justify-content: space-between; align-items: center;
+               padding: var(--space-3) var(--space-5); background: color-mix(in srgb, var(--bg) 86%, transparent);
+               backdrop-filter: saturate(1.4) blur(12px); border: 1px solid var(--border); border-radius: var(--radius-lg);
+               box-shadow: var(--shadow-1); }
+.header-left { display: flex; align-items: baseline; gap: var(--space-3); }
+.header-right { display: flex; gap: var(--space-2); }
+.title-icon { font-size: 20px; color: var(--accent); align-self: center; }
+.title-text { font: var(--weight-semibold) var(--text-xl)/1.2 var(--font-heading); color: var(--text); }
+.subtitle-text { font: var(--text-xs)/1 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-muted); }
 .nav-btn { display: flex; align-items: center; gap: 5px; }
 
 /* 主内容卡片 */
-.main-content-card {
-  background: #ffffff;
-  border-radius: 14px;
-  padding: 28px 36px;
-  flex: 1;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
-  overflow-y: auto;
-}
+.main-content-card { flex: 1; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-lg);
+                     padding: var(--space-5) var(--space-6); box-shadow: var(--shadow-1); }
 
 /* Tabs */
-.admin-tabs :deep(.el-tabs__item) { font-size: 15px; height: 48px; line-height: 48px; font-weight: 600; }
+.admin-tabs :deep(.el-tabs__item) { font-size: var(--text-sm); height: 44px; line-height: 44px; }
 .tab-label { display: flex; align-items: center; gap: 6px; }
 
 /* 工具栏 */
-.section-toolbar {
-  display: flex; gap: 10px; margin-bottom: 18px; align-items: center;
-}
+.section-toolbar { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); align-items: center; flex-wrap: wrap; }
 
 /* 统计卡片 */
-.stats-row { display: flex; gap: 20px; margin-bottom: 20px; }
-.stat-card {
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  color: #fff; border-radius: 12px; padding: 20px 30px; text-align: center; min-width: 160px;
-}
-.stat-num { font-size: 32px; font-weight: 800; }
-.stat-label { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+.stats-row { display: flex; gap: var(--space-4); margin-bottom: var(--space-5); flex-wrap: wrap; }
+.stat-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5);
+             min-width: 10rem; box-shadow: var(--shadow-1); }
+.stat-num { font: var(--weight-semibold) var(--text-3xl)/1.1 var(--font-mono); color: var(--text); }
+.stat-label { font: var(--text-xs)/1.6 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-muted); margin-top: var(--space-1); }
 
 /* 分页 */
-.pagination-wrap { display: flex; justify-content: center; margin-top: 18px; }
-
-/* 🌟 系统设置样式 */
-.settings-container { max-width: 800px; }
-.settings-title { font-size: 17px; color: #303133; margin-bottom: 8px; }
-.settings-desc { font-size: 13px; color: #909399; margin-bottom: 20px; }
-.setting-card { border-radius: 10px; margin-bottom: 20px; }
-.form-tip { font-size: 12px; color: #909399; margin-left: 12px; }
+.pagination-wrap { display: flex; justify-content: flex-end; margin-top: var(--space-4); }
 </style>

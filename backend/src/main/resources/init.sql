@@ -17,6 +17,9 @@ CREATE TABLE t_user (
     password        VARCHAR(200)    NOT NULL COMMENT '密码(BCrypt)',
     real_name       VARCHAR(50)     DEFAULT NULL COMMENT '真实姓名',
     email           VARCHAR(100)    DEFAULT NULL COMMENT '邮箱',
+    nickname        VARCHAR(30)     DEFAULT NULL COMMENT '昵称',
+    avatar_url      MEDIUMTEXT      DEFAULT NULL COMMENT '头像(URL或data:image)',
+    phone           VARCHAR(20)     DEFAULT NULL COMMENT '手机号',
     role            INT             DEFAULT 0 COMMENT '角色:0=普通用户,1=管理员',
     status          INT             DEFAULT 0 COMMENT '状态:0=正常,1=禁用',
     create_time     DATETIME        DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -49,10 +52,11 @@ CREATE TABLE t_summary_record (
     process_time        BIGINT      DEFAULT 0 COMMENT '处理耗时(ms)',
     compression_ratio   DECIMAL(5,2) DEFAULT 0.00 COMMENT '压缩率',
     category            VARCHAR(50) DEFAULT NULL COMMENT '新闻类别',
+    score               INT         DEFAULT NULL COMMENT '用户评分1-5',
+    result_json         LONGTEXT    DEFAULT NULL COMMENT '算法完整输出JSON(句子得分/关键词/相似度矩阵)',
     create_time         DATETIME    DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (id),
-    KEY idx_user_id (user_id),
-    KEY idx_create_time (create_time)
+    KEY idx_user_time (user_id, create_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='摘要记录表';
 
 -- -----------------------------------------------------------
@@ -117,21 +121,9 @@ CREATE TABLE t_banned_word (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='违禁词表';
 
 -- -----------------------------------------------------------
---  7. 历史记录表 history (匹配 History.java)
+--  7. （原 history 表已并入 t_summary_record，见 docs/migrations/2026-12-unify-history.sql）
 -- -----------------------------------------------------------
 DROP TABLE IF EXISTS history;
-CREATE TABLE history (
-    id                  INT         NOT NULL AUTO_INCREMENT COMMENT 'ID',
-    user_id             BIGINT      DEFAULT NULL COMMENT '用户ID',
-    original_text       LONGTEXT    DEFAULT NULL COMMENT '原文',
-    summary_text        TEXT        DEFAULT NULL COMMENT '摘要',
-    compression_ratio   DECIMAL(5,2) DEFAULT 0.00 COMMENT '压缩比',
-    create_time         DATETIME    DEFAULT CURRENT_TIMESTAMP COMMENT '生成时间',
-    category            VARCHAR(50) DEFAULT NULL COMMENT '新闻类别',
-    score               INT         DEFAULT NULL COMMENT '评分(1-5星)',
-    PRIMARY KEY (id),
-    KEY idx_user_id (user_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='历史记录表';
 
 -- -----------------------------------------------------------
 --  8. 管理员注册申请表 t_admin_apply (匹配 AdminApply.java)

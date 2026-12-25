@@ -1,5 +1,6 @@
 package com.summary.controller;
 
+import com.summary.common.AuthContext;
 import com.summary.common.Result;
 import com.summary.entity.Announcement;
 import com.summary.service.AnnouncementService;
@@ -8,6 +9,7 @@ import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 
 /**
@@ -29,7 +31,15 @@ public class AdminAnnouncementController {
 
     @PostMapping
     @ApiOperation("保存公告")
-    public Result<?> save(@RequestBody Announcement announcement) {
+    public Result<?> save(@RequestBody Announcement announcement, HttpServletRequest request) {
+        if (announcement.getTitle() == null || announcement.getTitle().trim().isEmpty()) {
+            return Result.badRequest("公告标题不能为空");
+        }
+        if (announcement.getStatus() == null) announcement.setStatus(0);
+        // 发布人取自当前登录管理员，不信任前端传值
+        announcement.setPublisherId(AuthContext.userId(request));
+        announcement.setPublisherName(AuthContext.username(request));
+        announcement.setCreateTime(null);
         boolean ok = announcementService.save(announcement);
         return ok ? Result.success("保存成功") : Result.error("保存失败");
     }
@@ -44,6 +54,7 @@ public class AdminAnnouncementController {
     @PutMapping("/{id}/status")
     @ApiOperation("更新公告状态")
     public Result<?> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
+        if (status == null || status < 0 || status > 2) return Result.badRequest("状态只能是 0/1/2");
         boolean ok = announcementService.updateStatus(id, status);
         return ok ? Result.success("操作成功") : Result.error("操作失败");
     }

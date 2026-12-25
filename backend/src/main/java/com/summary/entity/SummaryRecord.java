@@ -1,16 +1,17 @@
 package com.summary.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 摘要记录实体类
+ * 摘要记录实体（对应论文 表4-2：t_summary_record）
  *
- * <p>对应论文 表4-2：摘要生成记录表（t_summary_record）
- * <p>存储每次摘要生成的完整记录，包括输入文本、参数配置、结果等
+ * <p>系统唯一的摘要记录表：生成、历史列表、详情回放、评分、导出都读写这张表。
+ * 原先另有一张 history 表，两边数据会对不上，已合并（见 docs/migrations）。
  */
 @Data
 @TableName("t_summary_record")
@@ -18,47 +19,43 @@ public class SummaryRecord implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    /** 记录ID（主键，自增） */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 用户ID（外键→t_user.id） */
     private Long userId;
 
-    /** 新闻标题（可选，用户手动输入） */
     private String title;
 
-    /** 原始新闻文本内容（完整存储） */
     private String originalText;
 
-    /** 原文字数 */
     private Integer originalLength;
 
-    /** 生成的摘要文本 */
     private String summaryText;
 
-    /** 摘要字数 */
     private Integer summaryLength;
 
-    /** 提取的句子数量（2/3/5句模式） */
     private Integer sentenceCount;
 
-    /** 算法参数JSON（相似度阈值、阻尼系数、位置权重等） */
+    /** 算法参数 JSON */
     private String algorithmParams;
 
-    /** 关键词列表（逗号分隔） */
+    /** 关键词，逗号分隔（列表展示用） */
     private String keywords;
 
-    /** 处理耗时（毫秒） */
     private Long processTime;
 
-    /** 压缩率（百分比） */
+    /** 压缩率（百分比，如 32.5 表示 32.5%） */
     private Double compressionRatio;
 
-    /** 新闻类别（时政/科技/财经/体育/娱乐） */
     private String category;
 
-    /** 创建时间 */
+    /** 用户评分 1-5，未评分为 null */
+    private Integer score;
+
+    /** 算法完整输出 JSON（句子得分、关键词、相似度矩阵），详情页据此回放可视化 */
+    @JsonIgnore
+    private String resultJson;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 }

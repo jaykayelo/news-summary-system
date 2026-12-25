@@ -1,6 +1,10 @@
 package com.summary.controller;
 
 import com.summary.common.Result;
+import com.summary.util.DocumentTextExtractor;
+import com.summary.util.UrlSafety;
+import org.jsoup.Connection;
+import org.springframework.web.multipart.MultipartFile;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -10,12 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 
-import javax.net.ssl.HttpsURLConnection;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 import java.net.URL;
-import java.security.cert.X509Certificate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -72,23 +71,6 @@ public class FetchController {
         ".text-content", ".story-body", ".main-content", "[role=main]", "main"
     };
 
-    static {
-        try {
-            TrustManager[] trustAll = new X509TrustManager[]{
-                new X509TrustManager() {
-                    public X509Certificate[] getAcceptedIssuers() { return null; }
-                    public void checkClientTrusted(X509Certificate[] certs, String authType) {}
-                    public void checkServerTrusted(X509Certificate[] certs, String authType) {}
-                }
-            };
-            SSLContext sslContext = SSLContext.getInstance("TLS");
-            sslContext.init(null, trustAll, new java.security.SecureRandom());
-            HttpsURLConnection.setDefaultSSLSocketFactory(sslContext.getSocketFactory());
-            HttpsURLConnection.setDefaultHostnameVerifier((hostname, session) -> true);
-        } catch (Exception e) {
-            logger.warn("[Fetch] SSL初始化失败: {}", e.getMessage());
-        }
-    }
 
     @PostMapping("/url")
     public Result<?> fetchUrlContent(@RequestBody Map<String, String> body) {
@@ -97,8 +79,10 @@ public class FetchController {
             return Result.error("网址不能为空");
         }
 
-        if (!url.startsWith("http://") && !url.startsWith("https://")) {
-            url = "https://" + url;
+        try {
+            url = UrlSafety.check(url);
+        } catch (IllegalArgumentException e) {
+            return Result.badRequest(e.getMessage());
         }
 
         long startTime = System.currentTimeMillis();
@@ -150,43 +134,78 @@ public class FetchController {
             if (code == 429) return Result.error("请求过于频繁(429)，请稍后再试或手动复制内容");
             if (code == 404) return Result.error("页面不存在(404)，请检查网址");
             return Result.error("HTTP错误 " + code);
+        } catch (IllegalArgumentException e) {
+            return Result.badRequest(e.getMessage());
+        } catch (javax.net.ssl.SSLException e) {
+            return Result.error("该网站的 HTTPS 证书无效，已拒绝抓取");
         } catch (java.net.UnknownHostException e) {
             return Result.error("DNS解析失败，请检查网址拼写");
         } catch (Exception e) {
             logger.error("[Fetch] 异常: {} - {}", url, e.getMessage());
-            return Result.error("抓取失败: " + e.getMessage());
+            return Result.error("抓取失败，请检查网址或手动复制内容");
         }
     }
 
     /**
      * 带完整浏览器伪装的 Jsoup 连接
      */
+    /** 最多跟随 3 次重定向，每一跳都重新做内网校验；证书校验保持 JDK 默认（开启） */
     private Document fetchWithJsoup(String url) throws Exception {
-        return Jsoup.connect(url)
-                .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0")
-                .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8")
-                .header("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8")
-                .header("Accept-Encoding", "gzip, deflate, br")
-                .header("Cache-Control", "no-cache")
-                .header("Pragma", "no-cache")
-                .header("Sec-Ch-Ua", "\"Microsoft Edge\";v=\"131\", \"Chromium\";v=\"131\", \"Not_A Brand\";v=\"24\"")
-                .header("Sec-Ch-Ua-Mobile", "?0")
-                .header("Sec-Ch-Ua-Platform", "\"Windows\"")
-                .header("Sec-Fetch-Dest", "document")
-                .header("Sec-Fetch-Mode", "navigate")
-                .header("Sec-Fetch-Site", "none")
-                .header("Upgrade-Insecure-Requests", "1")
-                .referrer(getReferrer(url))
-                .followRedirects(true)
-                .ignoreContentType(true)
-                .maxBodySize(5 * 1024 * 1024)
-                .timeout(CONNECT_TIMEOUT)
-                .get();
+        String current = url;
+        for (int hop = 0; hop <= 3; hop++) {
+            Connection.Response resp = Jsoup.connect(current)
+                    .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0")
+                    .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                    .header("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8")
+                    .header("Cache-Control", "no-cache")
+                    .header("Upgrade-Insecure-Requests", "1")
+                    .referrer(getReferrer(current))
+                    .followRedirects(false)
+                    .ignoreHttpErrors(false)
+                    .maxBodySize(5 * 1024 * 1024)
+                    .timeout(READ_TIMEOUT)
+                    .execute();
+            int code = resp.statusCode();
+            if (code >= 300 && code < 400 && resp.hasHeader("Location")) {
+                String next = new java.net.URL(new java.net.URL(current), resp.header("Location")).toString();
+                current = UrlSafety.check(next);
+                continue;
+            }
+            String ct = resp.contentType();
+            if (ct != null && !ct.toLowerCase().contains("html") && !ct.toLowerCase().contains("xml") && !ct.toLowerCase().startsWith("text/")) {
+                throw new IllegalArgumentException("该网址不是网页（" + ct + "）");
+            }
+            return resp.parse();
+        }
+        throw new IllegalArgumentException("重定向次数过多");
     }
 
     /**
-     * 根据目标URL生成合理的 Referer
+     * 上传 .txt / .docx，返回纯文本与标题（文件名去扩展名）
      */
+    @PostMapping("/file")
+    public Result<?> uploadFile(@RequestParam("file") MultipartFile file) {
+        if (file == null || file.isEmpty()) return Result.badRequest("请选择文件");
+        if (file.getSize() > 5L * 1024 * 1024) return Result.badRequest("文件不能超过5MB");
+        try {
+            String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
+            String text = DocumentTextExtractor.extract(name, file.getBytes()).trim();
+            if (text.isEmpty()) return Result.badRequest("文件中没有可读取的文字");
+            String base = name.replaceAll("^.*[\\\\/]", "");
+            int dot = base.lastIndexOf('.');
+            Map<String, Object> result = new HashMap<>();
+            result.put("title", dot > 0 ? base.substring(0, dot) : base);
+            result.put("content", text.length() > 10000 ? text.substring(0, 10000) : text);
+            result.put("truncated", text.length() > 10000);
+            result.put("length", text.length());
+            return Result.success(result);
+        } catch (IllegalArgumentException e) {
+            return Result.badRequest(e.getMessage());
+        } catch (java.io.IOException e) {
+            return Result.error("读取文件失败");
+        }
+    }
+
     private String getReferrer(String url) {
         try {
             URL u = new URL(url);
@@ -206,7 +225,7 @@ public class FetchController {
 
         // <title>
         String t = doc.title();
-        if (t != null && !t.isEmpty()) return t.split("\\|")[0].split("_")[0].split("-")[0];
+        if (t != null && !t.isEmpty()) return t.split("\\s*[|_]\\s*|\\s+-\\s+")[0].trim();
 
         // meta name=title
         el = doc.selectFirst("meta[name=title]");

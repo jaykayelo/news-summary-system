@@ -1,88 +1,54 @@
 package com.summary.service;
 
-import com.summary.dto.PageRequest;
 import com.summary.dto.SummaryRequestDTO;
-import com.summary.dto.SummaryResponse;
 import com.summary.entity.SummaryRecord;
 
+import java.util.List;
+import java.util.Map;
+
 /**
- * 摘要生成服务接口
+ * 摘要服务（论文§5.1.2~§5.1.5）
  *
- * <p>对应论文§5.1.2~§5.1.4节：摘要生成核心流程
- * <p>对应论文§4.4节：改进TextRank算法实现
+ * <p>唯一的生成与历史路径：生成结果写入 t_summary_record（含算法完整输出 result_json），
+ * 历史列表、详情回放、评分、导出都基于这张表，并且只能操作自己的记录。
  */
 public interface SummaryService {
 
-    /**
-     * 生成新闻摘要（核心方法）
-     *
-     * <p>完整流程：
-     * <ol>
-     *   <li>文本预处理（清洗、分句）</li>
-     *   <li>jieba分词 + 停用词过滤</li>
-     *   <li>TF-IDF向量化</li>
-     *   <li>构建句子相似度图</li>
-     *   <li>位置权重融合</li>
-     *   <li>TextRank迭代排序</li>
-     *   <li>提取Top-K句子并按原文顺序重排</li>
-     * </ol>
-     *
-     * @param request 摘要请求（文本+参数）
-     * @param userId  当前用户ID
-     * @return 摘要结果（含可视化数据）
-     */
-    SummaryResponse generateSummary(SummaryRequestDTO request, Long userId);
+    /** 生成摘要并入库；算法失败抛 AlgorithmException，不写库 */
+    Map<String, Object> generate(SummaryRequestDTO request, Long userId);
 
-    /**
-     * 直接返回 Python 算法模块的原始 Map（包含 similarity_matrix、keywords 等完整数据）
-     * 用于 Vue 前端 ECharts 可视化
-     */
-    java.util.Map<String, Object> generateSummaryRaw(SummaryRequestDTO request, Long userId);
+    /** 当前用户的历史记录分页（category、keyword 可空） */
+    PageResult<SummaryRecord> page(Long userId, int pageNum, int pageSize, String category, String keyword);
 
-    /**
-     * 分页查询历史记录
-     *
-     * @param pageRequest 分页参数
-     * @param userId      用户ID
-     * @return 分页结果
-     */
-    PageResult<SummaryRecord> getHistory(PageRequest pageRequest, Long userId);
+    /** 自己的记录；不存在或属于他人都抛 NotFoundException */
+    SummaryRecord getOwned(Long id, Long userId);
 
-    /**
-     * 根据ID获取摘要详情
-     */
-    SummaryRecord getRecordById(Long id, Long userId);
+    /** 详情：记录字段 + 生成时保存的算法输出（句子得分、关键词、相似度矩阵） */
+    Map<String, Object> detail(Long id, Long userId);
 
-    /**
-     * 删除摘要记录
-     */
-    boolean deleteRecord(Long id, Long userId);
+    void delete(Long id, Long userId);
 
-    /**
-     * 导出摘要为TXT格式
-     */
-    String exportToTxt(Long recordId);
+    void rate(Long id, Long userId, int score);
 
-    /**
-     * 导出摘要为JSON格式
-     */
-    String exportToJson(Long recordId);
+    String exportToTxt(Long id, Long userId);
 
-    /**
-     * 通用分页结果封装
-     */
+    String exportToJson(Long id, Long userId);
+
     class PageResult<T> {
-        private java.util.List<T> records;
-        private long total;
-        private int pageNum;
-        private int pageSize;
+        private final List<T> records;
+        private final long total;
+        private final long current;
+        private final long size;
 
-        public PageResult(java.util.List<T> records, long total, int pageNum, int pageSize) {
-            this.records = records; this.total = total; this.pageNum = pageNum; this.pageSize = pageSize;
+        public PageResult(List<T> records, long total, long current, long size) {
+            this.records = records; this.total = total; this.current = current; this.size = size;
         }
-        public java.util.List<T> getRecords() { return records; }
+        public List<T> getRecords() { return records; }
         public long getTotal() { return total; }
-        public int getPageNum() { return pageNum; }
-        public int getPageSize() { return pageSize; }
+        public long getCurrent() { return current; }
+        public long getSize() { return size; }
+        /** 兼容旧字段名 */
+        public long getPageNum() { return current; }
+        public long getPageSize() { return size; }
     }
 }

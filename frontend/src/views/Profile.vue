@@ -1,461 +1,227 @@
 <template>
-  <div class="profile-container">
-    <div class="header-card">
-      <div class="header-left">
-        <el-icon class="title-icon" @click="router.push('/home')"><ArrowLeft /></el-icon>
-        <span class="title-text">个人中心</span>
-        <span class="subtitle-text">管理您的个人资料与系统通知</span>
-      </div>
-      <div class="header-right">
-        <el-button round class="nav-btn" @click="router.push('/home')">
-          <el-icon><HomeFilled /></el-icon> 返回首页
-        </el-button>
-      </div>
-    </div>
-
-    <div class="main-layout">
-      <div class="side-card">
-        <div class="user-avatar-wrapper">
-          <el-avatar :size="100" :src="userForm.avatarUrl" />
-          <h3>{{ userForm.nickname || '未设置昵称' }}</h3>
-          <el-tag size="small" type="success">普通用户</el-tag>
+  <AppShell eyebrow="profile" title="个人中心">
+    <div class="profile-grid">
+      <aside class="jk-card side motion-fade-rise" style="--i:1">
+        <div class="avatar" :style="avatarStyle">
+          <img v-if="profile.avatarUrl" :src="profile.avatarUrl" alt="" />
+          <span v-else>{{ initial }}</span>
         </div>
+        <h3>{{ profile.nickname || profile.username || '…' }}</h3>
+        <p class="muted mono">@{{ profile.username }}</p>
+        <span class="jk-tag" :class="{ 'jk-tag--warm': profile.role === 'admin' }">{{ profile.role === 'admin' ? '管理员' : '普通用户' }}</span>
+        <dl class="facts">
+          <div><dt class="jk-eyebrow">summaries</dt><dd class="mono">{{ profile.summaryCount ?? '—' }}</dd></div>
+          <div><dt class="jk-eyebrow">joined</dt><dd class="mono">{{ (profile.createTime || '').slice(0, 10) || '—' }}</dd></div>
+        </dl>
+        <nav class="side-nav">
+          <button v-for="t in tabs" :key="t.key" type="button" class="side-link" :aria-current="tab === t.key ? 'page' : undefined"
+                  @click="selectTab(t.key)">
+            {{ t.label }}<span v-if="t.key === 'notice' && unread" class="dot">{{ unread }}</span>
+          </button>
+        </nav>
+      </aside>
 
-        <el-menu :default-active="activeTab" class="profile-menu" @select="handleMenuSelect">
-          <el-menu-item index="info">
-            <el-icon><User /></el-icon> <span>基本资料</span>
-          </el-menu-item>
-          <el-menu-item index="notice">
-            <el-icon><Bell /></el-icon>
-            <el-badge :value="unreadCount" :hidden="unreadCount === 0" class="notice-badge">
-              <span>系统公告</span>
-            </el-badge>
-          </el-menu-item>
-          <el-menu-item index="security">
-            <el-icon><Lock /></el-icon> <span>安全设置</span>
-          </el-menu-item>
-        </el-menu>
-      </div>
-
-      <div class="content-card">
-        <!-- 基本资料 -->
-        <div v-if="activeTab === 'info'" class="tab-content">
-          <h2 class="tab-title">基本资料</h2>
-          <el-form :model="userForm" label-width="100px" class="custom-form">
-            <el-form-item label="我的昵称">
-              <el-input v-model="userForm.nickname" placeholder="请输入您的网名" />
+      <section class="jk-card content motion-fade-rise" style="--i:2">
+        <template v-if="tab === 'info'">
+          <h3>基本资料</h3>
+          <el-form ref="infoRef" :model="form" :rules="infoRules" label-position="top" class="form" v-loading="loadingProfile">
+            <el-form-item label="昵称" prop="nickname">
+              <el-input v-model="form.nickname" maxlength="30" show-word-limit placeholder="显示在导航栏" />
             </el-form-item>
-            <el-form-item label="选择头像">
-              <div class="avatar-selector">
-                <div v-for="img in avatarList" :key="img" :class="['avatar-item', { active: userForm.avatarUrl === img }]" @click="userForm.avatarUrl = img">
-                  <el-avatar :size="50" :src="img" />
-                </div>
-                <el-upload action="#" :auto-upload="false" class="avatar-uploader" :show-file-list="false">
-                  <el-icon class="uploader-icon"><Plus /></el-icon>
+            <el-form-item label="姓名" prop="realName">
+              <el-input v-model="form.realName" maxlength="50" />
+            </el-form-item>
+            <el-form-item label="邮箱" prop="email">
+              <el-input v-model="form.email" placeholder="you@example.com" />
+            </el-form-item>
+            <el-form-item label="手机号" prop="phone">
+              <el-input v-model="form.phone" placeholder="可不填" maxlength="11" />
+            </el-form-item>
+            <el-form-item label="头像">
+              <div class="avatar-row">
+                <el-upload action="#" :auto-upload="false" :show-file-list="false" accept="image/png,image/jpeg,image/webp" :on-change="pickAvatar">
+                  <button type="button" class="jk-btn jk-btn--secondary">选择图片</button>
                 </el-upload>
+                <button v-if="form.avatarUrl" type="button" class="jk-btn jk-btn--ghost" @click="form.avatarUrl = ''">使用首字母头像</button>
               </div>
+              <p class="hint">图片会在浏览器里缩到 128×128 再上传。</p>
             </el-form-item>
-            <el-form-item label="手机号码">
-              <el-input v-model="userForm.phone" disabled />
-              <span class="input-tip">手机号暂不支持修改，请联系管理员</span>
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" @click="handleUpdateProfile" :loading="saving">保存修改</el-button>
-            </el-form-item>
+            <button type="button" class="jk-btn jk-btn--primary" :disabled="saving" @click="saveProfile">{{ saving ? '保存中…' : '保存' }}</button>
           </el-form>
-        </div>
+        </template>
 
-        <!-- 系统公告 -->
-        <div v-if="activeTab === 'notice'" class="tab-content">
-          <h2 class="tab-title">系统公告</h2>
-          <div v-if="notices.length === 0" class="empty-state">
-            <el-empty description="暂无新公告" />
-          </div>
-          <el-collapse v-else accordion class="notice-collapse">
-            <el-collapse-item v-for="item in notices" :key="item.id" :name="item.id">
+        <template v-else-if="tab === 'notice'">
+          <h3>系统公告</h3>
+          <p v-if="!notices.length" class="muted">暂时没有公告。</p>
+          <el-collapse v-else accordion>
+            <el-collapse-item v-for="n in notices" :key="n.id" :name="n.id">
               <template #title>
-                <div class="notice-header">
-                  <span class="notice-dot"></span>
-                  <span class="notice-name">{{ item.title }}</span>
-                  <span class="notice-time">{{ item.time }}</span>
-                </div>
+                <span class="notice-title">{{ n.title }}</span>
+                <span class="mono muted notice-time">{{ (n.createTime || '').slice(0, 10) }}</span>
               </template>
-              <div class="notice-body">
-                <p>{{ item.content }}</p>
-                <div class="notice-footer">—— {{ item.author }}</div>
-              </div>
+              <p class="notice-body">{{ stripHtml(n.content) }}</p>
+              <p class="muted mono">— {{ n.publisherName || '管理员' }}</p>
             </el-collapse-item>
           </el-collapse>
-        </div>
+        </template>
 
-        <!-- 安全设置 -->
-        <div v-if="activeTab === 'security'" class="tab-content">
-          <h2 class="tab-title">安全设置</h2>
-          <el-form :model="pwdForm" label-width="100px" class="custom-form">
-            <el-form-item label="旧密码">
-              <el-input v-model="pwdForm.old" type="password" show-password />
-            </el-form-item>
-            <el-form-item label="新密码">
-              <el-input v-model="pwdForm.new" type="password" show-password />
-            </el-form-item>
-            <el-form-item label="确认新密码">
-              <el-input v-model="pwdForm.confirm" type="password" show-password />
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" @click="handleUpdatePwd">重置密码</el-button>
-            </el-form-item>
+        <template v-else>
+          <h3>修改密码</h3>
+          <el-form ref="pwdRef" :model="pwd" :rules="pwdRules" label-position="top" class="form">
+            <el-form-item label="原密码" prop="old"><el-input v-model="pwd.old" type="password" show-password autocomplete="current-password" /></el-form-item>
+            <el-form-item label="新密码" prop="next"><el-input v-model="pwd.next" type="password" show-password autocomplete="new-password" placeholder="6-32 位，且不能与原密码相同" /></el-form-item>
+            <el-form-item label="确认新密码" prop="confirm"><el-input v-model="pwd.confirm" type="password" show-password autocomplete="new-password" /></el-form-item>
+            <button type="button" class="jk-btn jk-btn--primary" :disabled="savingPwd" @click="changePwd">{{ savingPwd ? '提交中…' : '修改密码' }}</button>
           </el-form>
-        </div>
-      </div>
+        </template>
+      </section>
     </div>
-  </div>
+  </AppShell>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowLeft, HomeFilled, User, Bell, Lock, Plus } from '@element-plus/icons-vue'
+import AppShell from '../components/AppShell.vue'
 import request from '../utils/request'
+import { clearSession } from '../utils/auth'
 
 const router = useRouter()
-const activeTab = ref('info')
+const tabs = [{ key: 'info', label: '基本资料' }, { key: 'notice', label: '系统公告' }, { key: 'security', label: '安全设置' }]
+const tab = ref('info')
+const profile = ref({})
+const form = reactive({ nickname: '', realName: '', email: '', phone: '', avatarUrl: '' })
+const loadingProfile = ref(false)
 const saving = ref(false)
-
-// ========== 用户资料 ==========
-const userForm = reactive({
-  nickname: localStorage.getItem('user_name') || '金凯奇',
-  avatarUrl: 'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png',
-  phone: '138****8001'
-})
-
-// ========== 头像预选列表 ==========
-const avatarList = [
-  'https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png',
-  'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png',
-  'https://cube.elemecdn.com/9/c5/489e19fbd9877045012211f9d4211png.png'
-]
-
-// ========== 公告数据（从后端 API 获取） ==========
+const infoRef = ref(null)
 const notices = ref([])
-const unreadCount = ref(0)
+const unread = ref(0)
 
-// 🌟 从后端获取公告列表
-const fetchNotices = async () => {
+const initial = computed(() => (profile.value.nickname || profile.value.username || '?').slice(0, 1).toUpperCase())
+const avatarStyle = computed(() => ({ background: profile.value.avatarUrl ? 'var(--surface)' : 'var(--accent-soft)' }))
+
+const infoRules = {
+  email: [{ type: 'email', message: '邮箱格式不正确', trigger: 'blur' }],
+  phone: [{ pattern: /^$|^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' }]
+}
+
+const applyProfile = p => {
+  profile.value = p
+  Object.assign(form, { nickname: p.nickname || '', realName: p.realName || '', email: p.email || '', phone: p.phone || '', avatarUrl: p.avatarUrl || '' })
+  localStorage.setItem('user_nickname', p.nickname || p.username || '')
+}
+
+const loadProfile = async () => {
+  loadingProfile.value = true
   try {
-    const res = await request.get('/admin/announcements')
-    if (res.data.code === 200) {
-      // 只取已发布的公告
-      const list = (res.data.data || []).filter(a => a.status === 1)
-      notices.value = list.map(item => ({
-        id: item.id,
-        title: item.title,
-        time: item.createTime ? item.createTime.slice(0, 10) : '',
-        content: stripHtml(item.content),
-        author: item.author || '系统管理员'
-      }))
-      // 🌟 计算未读公告数（排除已读的）
-      const readIds = JSON.parse(localStorage.getItem('readNoticeIds') || '[]')
-      unreadCount.value = notices.value.filter(n => !readIds.includes(n.id)).length
-    }
-  } catch (e) {
-    console.warn('获取公告失败，使用默认数据', e)
-    notices.value = [
-      { id: 1, title: '欢迎使用新闻摘要系统', time: '2026-04-14', content: '基于 TextRank 算法的智能新闻摘要自动生成系统已上线。', author: '系统' }
-    ]
-    const readIds = JSON.parse(localStorage.getItem('readNoticeIds') || '[]')
-    unreadCount.value = notices.value.filter(n => !readIds.includes(n.id)).length
-  }
+    const { data } = await request.get('/user/profile')
+    if (data.code === 200) applyProfile(data.data)
+    else ElMessage.error(data.message || '读取资料失败')
+  } catch { ElMessage.error('读取资料失败') }
+  finally { loadingProfile.value = false }
 }
 
-const stripHtml = (html) => { if (!html) return ''; return html.replace(/<[^>]+>/g, '') }
-
-// ========== 密码表单 ==========
-const pwdForm = reactive({
-  old: '',
-  new: '',
-  confirm: ''
-})
-
-// ========== 事件处理 ==========
-// 🌟 修改：菜单切换时，如果是点击了公告，就把未读数量清零
-const handleMenuSelect = (index) => {
-  activeTab.value = index
-  if (index === 'notice') {
-    // 🌟 标记所有当前公告为已读，持久化到 localStorage
-    const currentIds = notices.value.map(n => n.id)
-    const readIds = JSON.parse(localStorage.getItem('readNoticeIds') || '[]')
-    const merged = [...new Set([...readIds, ...currentIds])]
-    localStorage.setItem('readNoticeIds', JSON.stringify(merged))
-    unreadCount.value = 0
-  }
-}
-
-// 🌟 页面加载时获取公告
-onMounted(() => {
-  fetchNotices()
-})
-
-const handleUpdateProfile = () => {
+const saveProfile = async () => {
+  const ok = await infoRef.value.validate().catch(() => false)
+  if (!ok) return
   saving.value = true
-  setTimeout(() => {
-    localStorage.setItem('user_name', userForm.nickname)
-    ElMessage.success('资料保存成功')
-    saving.value = false
-  }, 800)
+  try {
+    const { data } = await request.put('/user/profile', { ...form })
+    if (data.code === 200) { applyProfile(data.data); ElMessage.success('资料已保存') }
+    else ElMessage.error(data.message || '保存失败')
+  } catch (e) { ElMessage.error(e.response?.data?.message || '保存失败') }
+  finally { saving.value = false }
 }
 
-const handleUpdatePwd = () => {
-  if (!pwdForm.old) {
-    ElMessage.warning('请输入旧密码')
-    return
+// 头像在本地缩放成 128px JPEG，避免把原图塞进数据库
+const pickAvatar = file => {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.raw.type)) { ElMessage.warning('请选择 PNG / JPEG / WebP 图片'); return }
+  const img = new Image()
+  img.onload = () => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 128
+    const s = Math.min(img.width, img.height)
+    c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 128, 128)
+    form.avatarUrl = c.toDataURL('image/jpeg', 0.85)
+    URL.revokeObjectURL(img.src)
   }
-  if (pwdForm.new.length < 6) {
-    ElMessage.warning('新密码至少6位')
-    return
-  }
-  if (pwdForm.new !== pwdForm.confirm) {
-    ElMessage.error('两次输入的新密码不一致')
-    return
-  }
-  // 调用后端接口修改密码
-  request.put('/auth/password', {
-    oldPassword: pwdForm.old,
-    newPassword: pwdForm.new
-  }).then(res => {
-    if (res.data.code === 200) {
-      ElMessage.success('密码修改成功，请重新登录')
-      // 🌟 完整清理所有登录状态
-      localStorage.removeItem('token')
-      localStorage.removeItem('user_name')
-      localStorage.removeItem('userId')
-      localStorage.removeItem('user_id')
-      localStorage.removeItem('user_role')
-      localStorage.removeItem('remembered_user')
-      setTimeout(() => router.push('/login'), 1500)
-    } else {
-      ElMessage.error(res.data.message || '修改失败')
-    }
-  }).catch(() => {
-    ElMessage.error('网络错误，请稍后重试')
-  })
+  img.onerror = () => ElMessage.error('图片读取失败')
+  img.src = URL.createObjectURL(file.raw)
 }
+
+// 公告：只读公开接口 /announcement/list（已发布的）
+const READ_KEY = 'readNoticeIds'
+const loadNotices = async () => {
+  try {
+    const { data } = await request.get('/announcement/list')
+    notices.value = data.code === 200 ? data.data || [] : []
+  } catch { notices.value = [] }
+  const read = JSON.parse(localStorage.getItem(READ_KEY) || '[]')
+  unread.value = notices.value.filter(n => !read.includes(n.id)).length
+}
+const stripHtml = s => (s ? String(s).replace(/<[^>]+>/g, '') : '')
+const selectTab = key => {
+  tab.value = key
+  if (key === 'notice') {
+    const read = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'))
+    notices.value.forEach(n => read.add(n.id))
+    localStorage.setItem(READ_KEY, JSON.stringify([...read]))
+    unread.value = 0
+  }
+}
+
+const pwdRef = ref(null)
+const savingPwd = ref(false)
+const pwd = reactive({ old: '', next: '', confirm: '' })
+const pwdRules = {
+  old: [{ required: true, message: '请输入原密码', trigger: 'blur' }],
+  next: [{ required: true, message: '请输入新密码', trigger: 'blur' }, { min: 6, max: 32, message: '6-32 位', trigger: 'blur' },
+         { validator: (_, v, cb) => (v && v === pwd.old ? cb(new Error('不能与原密码相同')) : cb()), trigger: 'blur' }],
+  confirm: [{ validator: (_, v, cb) => (v === pwd.next ? cb() : cb(new Error('两次输入不一致'))), trigger: 'blur' }]
+}
+const changePwd = async () => {
+  const ok = await pwdRef.value.validate().catch(() => false)
+  if (!ok) return
+  savingPwd.value = true
+  try {
+    const { data } = await request.put('/auth/password', { oldPassword: pwd.old, newPassword: pwd.next })
+    if (data.code !== 200) { ElMessage.error(data.message || '修改失败'); return }
+    ElMessage.success('密码已修改，请重新登录')
+    clearSession()
+    router.replace('/login')
+  } catch (e) { ElMessage.error(e.response?.data?.message || '修改失败') }
+  finally { savingPwd.value = false }
+}
+
+onMounted(() => { loadProfile(); loadNotices() })
 </script>
 
 <style scoped>
-.profile-container {
-  min-height: 100vh;
-  background: #6c63ff;
-  padding: 24px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.header-card {
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 16px 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.title-icon {
-  font-size: 20px;
-  color: #6c63ff;
-  cursor: pointer;
-}
-
-.title-text {
-  font-size: 20px;
-  font-weight: bold;
-  color: #333;
-}
-
-.subtitle-text {
-  font-size: 14px;
-  color: #909399;
-  border-left: 2px solid #ebeef5;
-  padding-left: 12px;
-}
-
-.main-layout {
-  display: flex;
-  gap: 20px;
-  flex: 1;
-}
-
-/* 左侧侧边栏卡片 */
-.side-card {
-  width: 280px;
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 30px 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-
-.user-avatar-wrapper {
-  text-align: center;
-  margin-bottom: 20px;
-  padding: 0 20px;
-}
-
-.user-avatar-wrapper h3 {
-  margin: 15px 0 8px;
-  color: #333;
-}
-
-.profile-menu {
-  border-right: none;
-}
-
-.profile-menu :deep(.el-menu-item) {
-  height: 56px;
-  margin: 4px 0;
-}
-
-.profile-menu :deep(.el-menu-item.is-active) {
-  background-color: rgba(108, 99, 255, 0.1);
-  color: #6c63ff;
-  border-right: 3px solid #6c63ff;
-}
-
-/* 🌟 修复小红点错位问题 */
-.notice-badge {
-  line-height: normal; /* 挣脱菜单项默认的 56px 行高 */
-  display: inline-flex;
-  align-items: center;
-  padding-right: 5px; /* 给右边留点空隙，防止红点贴边 */
-}
-
-.notice-badge :deep(.el-badge__content.is-fixed) {
-  top: 5px;   /* 微调红点的上下位置 */
-  right: -2px; /* 微调红点的左右位置 */
-}
-
-/* 右侧内容卡片 */
-.content-card {
-  flex: 1;
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 40px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-
-.tab-title {
-  margin-bottom: 30px;
-  color: #333;
-  font-size: 22px;
-  position: relative;
-  padding-left: 15px;
-}
-
-.tab-title::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 4px;
-  height: 20px;
-  background: #6c63ff;
-  border-radius: 2px;
-}
-
-.custom-form {
-  max-width: 600px;
-}
-
-.avatar-selector {
-  display: flex;
-  gap: 15px;
-  flex-wrap: wrap;
-}
-
-.avatar-item {
-  padding: 4px;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.avatar-item.active {
-  border-color: #6c63ff;
-  transform: scale(1.1);
-}
-
-.avatar-uploader {
-  width: 58px;
-  height: 58px;
-  border: 1px dashed #dcdfe6;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.avatar-uploader:hover {
-  border-color: #6c63ff;
-  color: #6c63ff;
-}
-
-.input-tip {
-  font-size: 12px;
-  color: #909399;
-  margin-top: 5px;
-}
-
-/* 公告样式 */
-.notice-header {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding-right: 20px;
-}
-
-.notice-dot {
-  width: 8px;
-  height: 8px;
-  background: #6c63ff;
-  border-radius: 50%;
-  margin-right: 12px;
-}
-
-.notice-name {
-  font-weight: bold;
-  flex: 1;
-}
-
-.notice-time {
-  color: #909399;
-  font-size: 13px;
-}
-
-.notice-body {
-  padding: 10px 20px;
-  color: #606266;
-  line-height: 1.8;
-}
-
-.notice-footer {
-  text-align: right;
-  margin-top: 10px;
-  font-style: italic;
-  font-size: 12px;
-}
-
-.empty-state {
-  padding-top: 50px;
-}
+.profile-grid { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.side { display: grid; justify-items: center; text-align: center; gap: var(--space-2); }
+.avatar { width: 6rem; height: 6rem; border-radius: var(--radius-full); display: grid; place-items: center; overflow: hidden;
+          font: var(--weight-semibold) var(--text-3xl)/1 var(--font-heading); color: var(--accent-text); border: 1px solid var(--border); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.side h3 { font-size: var(--text-xl); margin-top: var(--space-2); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); width: 100%; margin: var(--space-3) 0; padding: var(--space-3) 0;
+         border-block: 1px solid var(--border); }
+.facts dd { margin: 0; color: var(--text); }
+.side-nav { display: grid; width: 100%; gap: var(--space-1); }
+.side-link { display: flex; justify-content: space-between; align-items: center; text-align: left; border: 0; background: transparent;
+             padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); font: inherit; font-size: var(--text-sm);
+             color: var(--text-muted); cursor: pointer; }
+.side-link:hover { background: var(--surface); color: var(--text); }
+.side-link[aria-current="page"] { background: var(--accent-soft); color: var(--accent-text); }
+.dot { min-width: 1.25rem; padding: 0 6px; border-radius: var(--radius-full); background: var(--danger); color: #fff; font: var(--text-xs)/1.25rem var(--font-mono); }
+.content h3 { font-size: var(--text-xl); margin-bottom: var(--space-4); }
+.form { max-width: 28rem; }
+.avatar-row { display: flex; gap: var(--space-2); }
+.hint { font-size: var(--text-xs); color: var(--text-muted); margin: var(--space-1) 0 0; }
+.muted { color: var(--text-muted); }
+.mono { font-family: var(--font-mono); font-size: var(--text-xs); }
+.notice-title { font-weight: var(--weight-medium); }
+.notice-time { margin-left: auto; padding-right: var(--space-3); }
+.notice-body { white-space: pre-wrap; margin: 0 0 var(--space-2); color: var(--text); }
+@media (max-width: 860px) { .profile-grid { grid-template-columns: 1fr; } }
 </style>

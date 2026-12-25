@@ -1,16 +1,21 @@
 <template>
-  <div id="app">
-    <router-view></router-view>
-  </div>
+  <router-view />
+  <button type="button" class="theme-toggle" :title="dark ? '切换到亮色' : '切换到暗色'" :aria-label="dark ? '切换到亮色' : '切换到暗色'" @click="toggle">
+    {{ dark ? '☀' : '☾' }}
+  </button>
 </template>
 
 <script setup>
-// 这里什么都不用引了，交给 router 去管
-</script>
+import { ref } from 'vue'
 
-<style>
-body {
-  margin: 0;
-  background-color: #f5f7fa;
+// 主题：默认跟随系统；手动切换后记住选择，并同步 Element Plus 的 dark 类
+const stored = localStorage.getItem('theme')
+const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+const dark = ref(stored ? stored === 'dark' : prefersDark)
+const apply = () => {
+  document.documentElement.setAttribute('data-theme', dark.value ? 'dark' : 'light')
+  document.documentElement.classList.toggle('dark', dark.value)
 }
-</style>
+apply()
+const toggle = () => { dark.value = !dark.value; localStorage.setItem('theme', dark.value ? 'dark' : 'light'); apply() }
+</script>

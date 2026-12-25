@@ -1,6 +1,5 @@
 package com.summary.common;
 
-import com.summary.dto.SummaryResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -57,6 +56,31 @@ public class GlobalExceptionHandler {
     public Result<?> handleConstraintViolation(ConstraintViolationException e) {
         String message = e.getConstraintViolations().iterator().next().getMessage();
         return Result.badRequest(message);
+    }
+
+    /** 未登录 → HTTP 401 */
+    @ExceptionHandler(AuthContext.UnauthorizedException.class)
+    public org.springframework.http.ResponseEntity<Result<?>> handleUnauthorized(AuthContext.UnauthorizedException e) {
+        return org.springframework.http.ResponseEntity.status(401).body(Result.unauthorized(e.getMessage()));
+    }
+
+    /** 参数不合法（Service 校验） → 400 */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Result<?> handleIllegalArgument(IllegalArgumentException e) {
+        return Result.badRequest(e.getMessage());
+    }
+
+    /** 记录不存在或不属于当前用户 → 404（不区分两者，避免泄露他人记录是否存在） */
+    @ExceptionHandler(NotFoundException.class)
+    public Result<?> handleNotFound(NotFoundException e) {
+        return Result.notFound(e.getMessage());
+    }
+
+    /** 算法服务失败 → 502，前端据此提示「算法服务异常」，不再静默降级 */
+    @ExceptionHandler(com.summary.algorithm.AlgorithmException.class)
+    public Result<?> handleAlgorithm(com.summary.algorithm.AlgorithmException e, HttpServletRequest request) {
+        log.error("[算法异常] {} {} - {}", request.getMethod(), request.getRequestURI(), e.getMessage());
+        return Result.error(502, "摘要算法执行失败：" + e.getMessage());
     }
 
     /**

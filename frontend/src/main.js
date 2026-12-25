@@ -1,10 +1,9 @@
 import { createApp } from 'vue'
+import ElementPlus from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import 'element-plus/dist/index.css'
+import './styles/app.css'
 import App from './App.vue'
 import router from './router'
-import ElementPlus from 'element-plus'          // 🌟 新增：引入 Element Plus 组件逻辑
-import 'element-plus/dist/index.css'
 
-const app = createApp(App)
-app.use(router)
-app.use(ElementPlus)                           // 🌟 新增：告诉 Vue 全局使用 Element Plus
-app.mount('#app')
+createApp(App).use(router).use(ElementPlus, { locale: zhCn }).mount('#app')

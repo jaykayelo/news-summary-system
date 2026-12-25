@@ -1,0 +1,32 @@
+# 测试配置：H2 内存库（MySQL 模式），不连真实 MySQL、不调用 Python
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:news_summary;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    druid:
+      stat-view-servlet:
+        enabled: false
+      filter:
+        stat:
+          enabled: false
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema-h2.sql
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+logging:
+  level:
+    com.summary: info
+
+jwt:
+  secret: test-secret-only-for-unit-tests-0123456789abcdef
+
+app:
+  cors:
+    allowed-origins: http://localhost:8089

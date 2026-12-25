@@ -1,43 +1,32 @@
 package com.summary.service;
 
 import com.summary.dto.LoginRequest;
+import com.summary.dto.RegisterDTO;
 import com.summary.entity.User;
 
+import java.util.Map;
+
 /**
- * 用户服务接口
- *
- * <p>对应论文§5.1.1节：用户登录与注册功能
+ * 用户服务（论文§5.1.1 登录与注册、个人中心）
  */
 public interface UserService {
 
-    /**
-     * 用户登录
-     *
-     * @param request 登录请求（用户名+密码）
-     * @return JWT Token
-     */
+    /** 登录成功返回 JWT（不含 Bearer 前缀） */
     String login(LoginRequest request);
 
-    /**
-     * 用户注册
-     *
-     * @param user 用户信息
-     * @return 注册成功后的用户ID
-     */
-    Long register(User user);
+    /** 普通用户注册，角色固定为普通用户 */
+    Long register(RegisterDTO dto);
 
-    /**
-     * 根据ID查询用户
-     */
     User getById(Long id);
 
-    /**
-     * 根据用户名查询
-     */
     User getByUsername(String username);
 
-    /**
-     * 修改密码
-     */
-    boolean updatePassword(Long userId, String oldPassword, String newPassword);
+    /** 修改密码：校验旧密码、新密码长度且不能与旧密码相同 */
+    void updatePassword(Long userId, String oldPassword, String newPassword);
+
+    /** 个人资料（不含密码） */
+    Map<String, Object> profile(Long userId);
+
+    /** 更新昵称、头像、手机号、邮箱、姓名 */
+    Map<String, Object> updateProfile(Long userId, Map<String, String> body);
 }

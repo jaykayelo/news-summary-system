@@ -1,62 +1,55 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
-import router from '../router' // 确保能拿到路由用于踢回登录页
+import router from '../router'
+import { getToken, clearSession } from './auth'
 
-// 1. 创建 axios 实例
+// 统一的 axios 实例：baseURL 走 Vite 代理到后端 /api
 const request = axios.create({
-  // 🌟 撤销之前的硬编码，改回 /api，让代理去接管！
   baseURL: '/api',
-  timeout: 10000
+  // 摘要算法首次加载 jieba 词典可能要十几秒
+  timeout: 60000
 })
 
-// 🌟 2. 核心保镖：请求拦截器
-request.interceptors.request.use(
-  config => {
-    let token = localStorage.getItem('token');
+// 只发送标准的 Authorization 头；身份完全由后端解析 token 决定
+request.interceptors.request.use(config => {
+  const token = getToken()
+  if (token) config.headers['Authorization'] = token
+  return config
+})
 
-    if (token && token !== 'dummy-token' && token !== 'undefined') {
-      // 💥 智能判断：如果自带了 Bearer，就不要重复加了！
-      if (token.startsWith('Bearer ')) {
-        config.headers['Authorization'] = token;
-        config.headers['token'] = token.replace('Bearer ', '');
-      } else {
-        config.headers['Authorization'] = 'Bearer ' + token;
-        config.headers['token'] = token;
-      }
-      config.headers['X-Token'] = token;
-    }
-
-    // 🌟 携带当前登录用户ID，让后端知道是谁在操作
-    const userId = localStorage.getItem('userId');
-    if (userId) {
-      config.headers['X-User-Id'] = userId;
-    }
-
-    return config;
-  },
-  error => {
-    return Promise.reject(error);
+let kicking = false
+function toLogin(message) {
+  clearSession()
+  if (!kicking) {
+    kicking = true
+    ElMessage.error(message || '登录状态已失效，请重新登录')
+    const back = router.currentRoute.value.fullPath
+    router.push({ path: '/login', query: back && back !== '/login' ? { redirect: back } : {} })
+      .finally(() => { setTimeout(() => { kicking = false }, 500) })
   }
-);
+}
 
-// 🌟 3. 售后服务：响应拦截器（负责看后端脸色行事）
 request.interceptors.response.use(
   response => {
-    let res = response.data;
-
-    // 如果后端偷偷返回 401，直接强制踢回登录页
-    if (res.code === 401) {
-      ElMessage.error('登录状态已过期，请重新登录！');
-      localStorage.removeItem('token');
-      router.push('/login');
-      return Promise.reject('Unauthorized');
+    const res = response.data
+    if (res && res.code === 401) {
+      toLogin(res.message)
+      return Promise.reject(new Error('Unauthorized'))
     }
-
-    return response;
+    return response
   },
   error => {
-    return Promise.reject(error);
+    const status = error.response && error.response.status
+    const msg = error.response && error.response.data && error.response.data.message
+    if (status === 401) {
+      toLogin(msg)
+    } else if (status === 403) {
+      ElMessage.error(msg || '没有权限执行该操作')
+    } else if (error.code === 'ECONNABORTED') {
+      ElMessage.error('请求超时，请稍后重试')
+    }
+    return Promise.reject(error)
   }
-);
+)
 
 export default request
